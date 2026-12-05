@@ -55,7 +55,9 @@ def main():
 
     host = wh_cfg.get("host", "0.0.0.0")
     port = args.port or wh_cfg.get("port", 8000)
-    secret_token = resolve_webhook_secret(os.environ.get("WEBHOOK_SECRET"), wh_cfg.get("secret_token"))
+    secret_token = resolve_webhook_secret(
+        os.environ.get("WEBHOOK_SECRET"), wh_cfg.get("secret_token")
+    )
     dry_run = args.dry_run if args.dry_run is not None else wh_cfg.get("dry_run", True)
     # Story 49: Demo readiness ≠ real-money. Live non-demo needs dual approval.
     allow_demo_only = bool(

@@ -25,7 +25,9 @@ def resolve_webhook_secret(env_value: Optional[str], config_value: Optional[str]
     try:
         return require_usable_secret(env_value or config_value)
     except ValueError as error:
-        raise SystemExit(f"{error}: set WEBHOOK_SECRET (or webhook.secret_token) to a fresh secret") from None
+        raise SystemExit(
+            f"{error}: set WEBHOOK_SECRET (or webhook.secret_token) to a fresh secret"
+        ) from None
 
 
 def make_verify_auth(auth_token: str) -> Callable:

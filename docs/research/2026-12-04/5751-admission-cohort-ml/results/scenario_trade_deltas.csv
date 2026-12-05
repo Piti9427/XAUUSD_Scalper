@@ -1,0 +1,13 @@
+policy,period,swap,candidate,outcome,baseline_exit_ms,policy_exit_ms,baseline_net,policy_net,delta,vetoed_at_decision
+C2-admitted-only,continuous-2024-26,base,327,displaced,1709733780000.0,,19.13455714285764,0.0,-19.13455714285764,True
+C2-admitted-only,continuous-2024-26,base,328,new,,1709689080000.0,0.0,-9.72825714285714,-9.72825714285714,False
+C2-admitted-only,continuous-2024-26,base,329,displaced,1709905560000.0,,28.20982857142879,0.0,-28.20982857142879,False
+C2-admitted-only,continuous-2024-26,base,330,new,,1709904600000.0,0.0,-0.8944,-0.8944,False
+C2-admitted-only,continuous-2024-26,base,331,displaced,1710111540000.0,,-3.2231999999995087,0.0,3.2231999999995087,False
+C2-admitted-only,continuous-2024-26,base,444,displaced,1758524400000.0,,39.78572857142893,0.0,-39.78572857142893,True
+C2-admitted-only,continuous-2024-26,x2,327,displaced,1709733780000.0,,17.34575714285764,0.0,-17.34575714285764,True
+C2-admitted-only,continuous-2024-26,x2,328,new,,1709689080000.0,0.0,-10.622657142857141,-10.622657142857141,False
+C2-admitted-only,continuous-2024-26,x2,329,displaced,1709905560000.0,,24.63222857142879,0.0,-24.63222857142879,False
+C2-admitted-only,continuous-2024-26,x2,330,new,,1709904600000.0,0.0,-1.7888,-1.7888,False
+C2-admitted-only,continuous-2024-26,x2,331,displaced,1710111540000.0,,-5.9063999999995085,0.0,5.9063999999995085,False
+C2-admitted-only,continuous-2024-26,x2,444,displaced,1758524400000.0,,37.102528571428934,0.0,-37.102528571428934,True

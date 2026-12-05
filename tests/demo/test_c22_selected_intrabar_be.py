@@ -22,14 +22,27 @@ class SelectedIntrabarBeTests(unittest.TestCase):
         self.root = Path(self.temp.name)
 
     def runner(self, broker, name, *, management=OBSERVE, restart=False, policy=None):
-        costs = policy or (policy_v2(broker.now, broker.info) | {
-            "status": "CONSERVATIVE_REGULAR_SWAP_DEMO_ASSUMPTIONS", "swap_entitlement": "UNKNOWN",
-            "research_economic_qualification": "COST_INCONCLUSIVE", "execution_authorized": False})
+        costs = policy or (
+            policy_v2(broker.now, broker.info)
+            | {
+                "status": "CONSERVATIVE_REGULAR_SWAP_DEMO_ASSUMPTIONS",
+                "swap_entitlement": "UNKNOWN",
+                "research_economic_qualification": "COST_INCONCLUSIVE",
+                "execution_authorized": False,
+            }
+        )
         config = selected_config()
         if management is not None:
             config["management"] = dict(management)
-        runner = SelectedDemoRunner(mt5=broker, expected_login=123, expected_server="Exness-Demo",
-            journal_path=self.root / name / "execution.sqlite3", cost_policy=costs, config=config, execute=True)
+        runner = SelectedDemoRunner(
+            mt5=broker,
+            expected_login=123,
+            expected_server="Exness-Demo",
+            journal_path=self.root / name / "execution.sqlite3",
+            cost_policy=costs,
+            config=config,
+            execute=True,
+        )
         self.addCleanup(runner.close)
         review = self.root / (name + ".review.json")
         if not restart:
@@ -53,7 +66,10 @@ class SelectedIntrabarBeTests(unittest.TestCase):
 
     @staticmethod
     def kinds(runner):
-        return [json.loads(r[0])["kind"] for r in runner.journal.conn.execute("SELECT payload FROM events ORDER BY id")]
+        return [
+            json.loads(r[0])["kind"]
+            for r in runner.journal.conn.execute("SELECT payload FROM events ORDER BY id")
+        ]
 
     def test_buy_intrabar_profit_is_observed_without_any_order_change(self):
         broker, runner = self.filled(1, "buy-observe")
@@ -82,7 +98,11 @@ class SelectedIntrabarBeTests(unittest.TestCase):
     def test_sell_is_never_evaluated_intrabar(self):
         broker, runner = self.filled(-1, "sell-observe")
         sends = broker.order_send.call_count
-        calls = broker.order_calc_profit.call_count if hasattr(broker.order_calc_profit, "call_count") else None
+        calls = (
+            broker.order_calc_profit.call_count
+            if hasattr(broker.order_calc_profit, "call_count")
+            else None
+        )
         self.intrabar(broker, -1)
         runner.cycle(now=broker.now)
         self.assertEqual(broker.order_send.call_count, sends)
@@ -117,6 +137,7 @@ class SelectedIntrabarBeTests(unittest.TestCase):
         self.assertIsNone(runner.strategy.source_error)
         self.assertFalse(hasattr(runner.strategy, "intrabar_protect"))
         from scripts.c22_selected.strategy import verify_sources
+
         verify_sources(selected_config() | {"management": {"buy_intrabar_be": "act"}})
 
     def test_observation_survives_restart_without_duplicate(self):

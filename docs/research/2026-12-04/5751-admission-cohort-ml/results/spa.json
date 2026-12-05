@@ -1,0 +1,30 @@
+{
+  "base": {
+    "risk_matched": {
+      "p": 1.0,
+      "weeks": 153,
+      "scenarios": 3,
+      "statistic": 0
+    },
+    "unscaled": {
+      "p": 1.0,
+      "weeks": 153,
+      "scenarios": 3,
+      "statistic": 0
+    }
+  },
+  "x2": {
+    "risk_matched": {
+      "p": 1.0,
+      "weeks": 153,
+      "scenarios": 3,
+      "statistic": 0
+    },
+    "unscaled": {
+      "p": 1.0,
+      "weeks": 153,
+      "scenarios": 3,
+      "statistic": 0
+    }
+  }
+}

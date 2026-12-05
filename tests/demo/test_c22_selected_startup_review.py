@@ -25,7 +25,8 @@ from tests.demo.test_demo_containment import policy_v2
 
 class SelectedStartupReviewTests(unittest.TestCase):
     def run_cli(self, *, stale):
-        folder = TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
         root = Path(folder.name)
         broker = SelectedBroker()
         broker.initialize = Mock(return_value=True)
@@ -34,8 +35,15 @@ class SelectedStartupReviewTests(unittest.TestCase):
             setattr(broker.info, name, 0)
         config, cost = selected_config(), policy_v2(broker.now, broker.info)
         journal, review = root / "journal.sqlite3", root / "review.json"
-        prepared = SelectedDemoRunner(mt5=broker, expected_login=123, expected_server="Exness-Demo",
-                                      journal_path=journal, account_guard_dir=root, config=config, cost_policy=cost)
+        prepared = SelectedDemoRunner(
+            mt5=broker,
+            expected_login=123,
+            expected_server="Exness-Demo",
+            journal_path=journal,
+            account_guard_dir=root,
+            config=config,
+            cost_policy=cost,
+        )
         payload = review_fixture(prepared, broker.now)
         if stale:
             payload["readiness"]["captured_utc"] = (broker.now - timedelta(minutes=6)).isoformat()
@@ -50,24 +58,49 @@ class SelectedStartupReviewTests(unittest.TestCase):
             return SelectedDemoRunner(**kwargs)
 
         output = StringIO()
-        env = {"XAUUSD_MT5_LOGIN": "123", "XAUUSD_MT5_SERVER": "Exness-Demo", "XAUUSD_MT5_PASSWORD": "fixture",
-               "MT5_ENABLE_DEMO_ORDER_SEND": "1", "MT5_TERMINAL_PATH": r"C:\C22Demo\terminal64.exe"}
-        with patch.dict("os.environ", env, clear=True), \
-                patch("scripts.demo_runtime.cli.clock_now", return_value=broker.now), redirect_stdout(output):
-            code = main(["--once", "--execute", "--execution-review", str(review), "--config", str(root / "config.json"),
-                         "--cost-policy", str(root / "cost.json"), "--journal", str(journal)],
-                        mt5=broker, runner_class=runner)
+        env = {
+            "XAUUSD_MT5_LOGIN": "123",
+            "XAUUSD_MT5_SERVER": "Exness-Demo",
+            "XAUUSD_MT5_PASSWORD": "fixture",
+            "MT5_ENABLE_DEMO_ORDER_SEND": "1",
+            "MT5_TERMINAL_PATH": r"C:\C22Demo\terminal64.exe",
+        }
+        with (
+            patch.dict("os.environ", env, clear=True),
+            patch("scripts.demo_runtime.cli.clock_now", return_value=broker.now),
+            redirect_stdout(output),
+        ):
+            code = main(
+                [
+                    "--once",
+                    "--execute",
+                    "--execution-review",
+                    str(review),
+                    "--config",
+                    str(root / "config.json"),
+                    "--cost-policy",
+                    str(root / "cost.json"),
+                    "--journal",
+                    str(journal),
+                ],
+                mt5=broker,
+                runner_class=runner,
+            )
         lines = [json.loads(l) for l in output.getvalue().splitlines() if l.startswith("{")]
-        kinds = [json.loads(r[0]).get("kind") for r in
-                 sqlite3.connect(journal).execute("SELECT payload FROM audit_events ORDER BY id")]
+        kinds = [
+            json.loads(r[0]).get("kind")
+            for r in sqlite3.connect(journal).execute(
+                "SELECT payload FROM audit_events ORDER BY id"
+            )
+        ]
         return code, lines, broker, kinds
 
     def test_invalid_review_at_flat_startup_cycles_blocked_instead_of_crashing(self):
         code, lines, broker, kinds = self.run_cli(stale=True)
         last = lines[-1]
-        self.assertTrue(last.get("process_alive"), last)               # a real cycle ran
+        self.assertTrue(last.get("process_alive"), last)  # a real cycle ran
         self.assertEqual(last["failure"]["classification"], "GATE_BLOCK", last)
-        self.assertNotEqual(last["failure"]["stage"], "cli.runner_init", last)   # old crash stage
+        self.assertNotEqual(last["failure"]["stage"], "cli.runner_init", last)  # old crash stage
         self.assertEqual(last["status"], "BLOCKED", last)
         self.assertEqual(last["reason"], "selected_execution_review_invalid", last)
         broker.order_send.assert_not_called()

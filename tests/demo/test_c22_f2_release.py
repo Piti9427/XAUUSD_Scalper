@@ -20,8 +20,11 @@ from tests.demo.test_c22_selected_strategy import signal_bars
 
 
 def gate_frame(rows):
-    frame = pd.DataFrame(rows, columns=["direction", "close", "macro_ema", "atr"],
-                         index=pd.date_range("2026-01-05", periods=len(rows), freq="15min", tz="UTC"))
+    frame = pd.DataFrame(
+        rows,
+        columns=["direction", "close", "macro_ema", "atr"],
+        index=pd.date_range("2026-01-05", periods=len(rows), freq="15min", tz="UTC"),
+    )
     frame["macro_blocked"] = False
     return frame
 
@@ -34,11 +37,26 @@ class F2ContractTests(unittest.TestCase):
         self.assertEqual(S.SelectedStrategy.max_daily_losses, 1)
         self.assertEqual(S.CANDIDATE_ID, "7fe09f7246068bc9")
         # Everything else in the frozen 26b8 contract is unchanged.
-        self.assertEqual((S.CONTRACT["risk_cap"], S.CONTRACT["daily_loss_limit"], S.CONTRACT["cooldown_bars"],
-                          S.CONTRACT["stop_atr"], S.CONTRACT["buy_target_rr"], S.CONTRACT["sell_target"],
-                          S.CONTRACT["macro_span"]), (0.1, 0.1, 2, 2.5, 3.0, "r1.35", 200))
-        self.assertEqual((S.SelectedStrategy.risk_cap, S.SelectedStrategy.daily_loss_limit,
-                          S.SelectedStrategy.cooldown_bars), (0.1, 0.1, 2))
+        self.assertEqual(
+            (
+                S.CONTRACT["risk_cap"],
+                S.CONTRACT["daily_loss_limit"],
+                S.CONTRACT["cooldown_bars"],
+                S.CONTRACT["stop_atr"],
+                S.CONTRACT["buy_target_rr"],
+                S.CONTRACT["sell_target"],
+                S.CONTRACT["macro_span"],
+            ),
+            (0.1, 0.1, 2, 2.5, 3.0, "r1.35", 200),
+        )
+        self.assertEqual(
+            (
+                S.SelectedStrategy.risk_cap,
+                S.SelectedStrategy.daily_loss_limit,
+                S.SelectedStrategy.cooldown_bars,
+            ),
+            (0.1, 0.1, 2),
+        )
 
     def test_f2_is_not_a_rules_field_so_geometry_is_unchanged(self):
         self.assertNotIn("min_macro_distance_atr", {f.name for f in fields(Rules)})
@@ -62,19 +80,30 @@ class F2ContractTests(unittest.TestCase):
 
 class F2GateTests(unittest.TestCase):
     def test_boundary_and_both_sides(self):
-        frame = gate_frame([
-            (1, 1100.0, 1000.0, 10.0),     # BUY 10.0 ATR above -> allowed (research drops only < 10)
-            (1, 1099.9, 1000.0, 10.0),     # BUY 9.99 ATR -> blocked
-            (-1, 900.0, 1000.0, 10.0),     # SELL 10.0 ATR below -> allowed
-            (-1, 900.1, 1000.0, 10.0),     # SELL 9.99 ATR -> blocked
-            (-1, 700.0, 1000.0, 10.0),     # SELL 30 ATR -> allowed
-            (0, 1500.0, 1000.0, 10.0),     # no candidate -> untouched
-            (1, 1200.0, 1000.0, np.nan),   # unknown ATR -> fail closed
-        ])
+        frame = gate_frame(
+            [
+                (
+                    1,
+                    1100.0,
+                    1000.0,
+                    10.0,
+                ),  # BUY 10.0 ATR above -> allowed (research drops only < 10)
+                (1, 1099.9, 1000.0, 10.0),  # BUY 9.99 ATR -> blocked
+                (-1, 900.0, 1000.0, 10.0),  # SELL 10.0 ATR below -> allowed
+                (-1, 900.1, 1000.0, 10.0),  # SELL 9.99 ATR -> blocked
+                (-1, 700.0, 1000.0, 10.0),  # SELL 30 ATR -> allowed
+                (0, 1500.0, 1000.0, 10.0),  # no candidate -> untouched
+                (1, 1200.0, 1000.0, np.nan),  # unknown ATR -> fail closed
+            ]
+        )
         S.apply_macro_distance_gate(frame, 10.0)
         self.assertEqual(frame.direction.tolist(), [1, 0, -1, 0, -1, 0, 0])
-        self.assertEqual(frame.macro_distance_blocked.tolist(), [False, True, False, True, False, False, True])
-        np.testing.assert_allclose(frame.macro_distance_atr.to_numpy()[:5], [10.0, 9.99, 10.0, 9.99, 30.0])
+        self.assertEqual(
+            frame.macro_distance_blocked.tolist(), [False, True, False, True, False, False, True]
+        )
+        np.testing.assert_allclose(
+            frame.macro_distance_atr.to_numpy()[:5], [10.0, 9.99, 10.0, 9.99, 30.0]
+        )
         self.assertTrue(np.isnan(frame.macro_distance_atr.iloc[5]))
 
     def test_distance_equals_abs_distance_for_macro_admitted_candidates(self):
@@ -102,10 +131,14 @@ class F2GateTests(unittest.TestCase):
                 source = signal_bars(direction)
                 cache = S.SelectedBarCache()
                 cache.append(source)
-                atr = features(source).atr          # M15 simple-mean TR(14), as research sig.atr
-                macro = closed_h4_ema(source, 200)  # last complete H4 bar only, as research sig.macro
+                atr = features(source).atr  # M15 simple-mean TR(14), as research sig.atr
+                macro = closed_h4_ema(
+                    source, 200
+                )  # last complete H4 bar only, as research sig.macro
                 h4dist = direction * (source.close.iloc[-1] - macro.iloc[-1]) / atr.iloc[-1]
-                self.assertAlmostEqual(float(cache.row.macro_distance_atr), float(h4dist), places=10)
+                self.assertAlmostEqual(
+                    float(cache.row.macro_distance_atr), float(h4dist), places=10
+                )
                 self.assertEqual(int(cache.row.direction), direction if h4dist >= 10 else 0)
 
     def test_blocked_signal_returns_reason_from_decide(self):
@@ -134,9 +167,15 @@ class F2RunnerTests(unittest.TestCase):
                 broker = R.SelectedBroker(side)
                 runner = self.runner(broker, execute=True)
                 result = runner.cycle(now=broker.now)
-                self.assertEqual((result["status"], result["reason"]), ("WAIT", "macro_distance_too_small"), result)
+                self.assertEqual(
+                    (result["status"], result["reason"]),
+                    ("WAIT", "macro_distance_too_small"),
+                    result,
+                )
                 self.assertEqual(result["min_macro_distance_atr"], 1e9)
-                self.assertLess(result["macro_distance_atr"], 1e9)  # observed distance is still journaled
+                self.assertLess(
+                    result["macro_distance_atr"], 1e9
+                )  # observed distance is still journaled
                 self.assertEqual(result["entry_availability"]["status"], "WAITING_SIGNAL")
                 broker.order_send.assert_not_called()
                 runner.close()
@@ -168,9 +207,15 @@ class F2RunnerTests(unittest.TestCase):
         broker = R.SelectedBroker()
         broker.closed_loss(broker.tick.time_msc - 60 * 60 * 1000)
         result = self.runner(broker).cycle(now=broker.now)
-        self.assertEqual((result["status"], result["reason"]), ("BLOCKED", "max_daily_losses"), result)
-        self.assertEqual(result["entry_availability"]["known_blockers"][0]["resume_not_before_utc"],
-                         (broker.now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)).isoformat())
+        self.assertEqual(
+            (result["status"], result["reason"]), ("BLOCKED", "max_daily_losses"), result
+        )
+        self.assertEqual(
+            result["entry_availability"]["known_blockers"][0]["resume_not_before_utc"],
+            (
+                broker.now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+            ).isoformat(),
+        )
         broker.order_send.assert_not_called()
 
     def test_loss_on_previous_utc_day_does_not_count(self):

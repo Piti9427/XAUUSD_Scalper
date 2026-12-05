@@ -33,14 +33,24 @@ class TestWebhookSecretFailClosed(unittest.TestCase):
             resolve_webhook_secret(None, None)
         with self.assertRaises(SystemExit):
             resolve_webhook_secret(None, "XAUUSD_MASTER_SECRET_2026")
-        self.assertEqual(resolve_webhook_secret("env-secret-value-0123456789", "cfg"), "env-secret-value-0123456789")
-        self.assertEqual(resolve_webhook_secret(None, "cfg-secret-value-0123456789"), "cfg-secret-value-0123456789")
+        self.assertEqual(
+            resolve_webhook_secret("env-secret-value-0123456789", "cfg"),
+            "env-secret-value-0123456789",
+        )
+        self.assertEqual(
+            resolve_webhook_secret(None, "cfg-secret-value-0123456789"),
+            "cfg-secret-value-0123456789",
+        )
 
     def test_auth_rejects_wrong_and_accepts_right(self):
         from scripts.webhook.auth import make_verify_auth
 
         verify = make_verify_auth("right-token-value-0123456789")
-        self.assertTrue(asyncio.run(verify(authorization="Bearer right-token-value-0123456789", x_webhook_secret=None)))
+        self.assertTrue(
+            asyncio.run(
+                verify(authorization="Bearer right-token-value-0123456789", x_webhook_secret=None)
+            )
+        )
         with self.assertRaises(HTTPException):
             asyncio.run(verify(authorization="Bearer wrong", x_webhook_secret=None))
         with self.assertRaises(HTTPException):

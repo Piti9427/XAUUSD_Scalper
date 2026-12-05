@@ -1,0 +1,5 @@
+# Combine-strengths round verdict
+
+Keep 5751. The round crossed S3 (SELL skip after CHoCH), a scheduled-calendar news-day block, the 24 h loser exit, C1 (hold, two positions, or both, with live gates) and three param-sweep genes: 128 configurations. The development winner `S3=1|NEWS=1|T24=1|C1=hold|GENE=hrs` had base-swap net/DD 6.93 on the purged 2015–23 folds (5751: 1.61). Its registered min-of-swaps score was 3.54 against 5751's −0.61. Under base swap its continuous 2024–26 result was +2137.58 / DD 333.26 = 6.41 against 5751's 25.49 (G1 fail). Its 2011–14 net/DD was 2.34 against 1.50 (G2 pass). The adaptive walk-forward 2018–26 reached 7.12 against 27.18 (G3 fail). Risk-matched family SPA p = 0.011 passes as computed, but the best SPA member is S3 + `B.tf`, whose 2024–26 metrics equal 5751 minus its single −46.79 SELL of 2026-09-16. That rests on 5751's trade list and net arithmetic; it is not checked against an S3 trade list. Under base swap, risk matching scales it by 1.269 (x2: 1.373). Unscaled p = 0.476.
+
+[Campaign record](../research/2026-12-03/combine-strengths.md)
