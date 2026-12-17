@@ -35,8 +35,9 @@ data/risk_halt_state.json
 *.log
 logs/
 
-# Historical CSV Datasets (Large Data)
+# Historical CSV datasets and loop-tune caches stay local.
 data/*.csv
+data/research/
 !data/.gitkeep
 
 # Chart Snapshots

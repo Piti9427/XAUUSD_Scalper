@@ -56,6 +56,8 @@ docs/
 | **Handoff** | 2026-09-12 | [`handoff/2026-09-12-tradingview-master-pro-v6-hardened.md`](handoff/2026-09-12-tradingview-master-pro-v6-hardened.md) | ส่งมอบสคริปต์ TradingView Copilot พร้อมระบบ Hardening | 🟢 **Delivered** |
 | **Handoff** | 2026-09-12 | [`handoff/2026-09-12-tradingview-master-copilot-indicator.md`](handoff/2026-09-12-tradingview-master-copilot-indicator.md) | สคริปต์ TradingView รุ่นร่างเริ่มต้นก่อน Hardening | ⚪ **Superseded** |
 | **Handoff** | 2026-09-07 | [`handoff/2026-09-07-smc-v2-backend-hardening.md`](handoff/2026-09-07-smc-v2-backend-hardening.md) | ตรรกะ SMC v2 ใน Python และ 6 Blockers ก่อนต่อ Live MT5 | 🟡 **Pending MT5 Fixes** |
+| **Research** | 2026-12-17 | [`research/LOOP_TUNE.md`](research/LOOP_TUNE.md) | Multi-regime loop tune, iter0 preregistration. Research only. No measured sweep in this change. | 🟡 **Harness ready / data absent** |
+| **Changelog** | 2026-12-17 | [`changelog/2026-12-17-multi-regime-loop-tune.md`](changelog/2026-12-17-multi-regime-loop-tune.md) | Record of the loop-tune harness. Metrics stay out until a `COMPLETE` run. | 📝 **Audit Trail** |
 
 ---
 
