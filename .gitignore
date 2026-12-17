@@ -141,3 +141,9 @@ data/research_output/review-fixtures/*
 !data/research_output/review-fixtures/2026-10-01-dd30-results.json
 !data/research_output/review-fixtures/2026-10-01-public-drawdown-results.json
 !data/research_output/review-fixtures/2026-10-01-strategy-continuation-results.json
+
+# Local backup snapshots & personal VM handoff notes
+*.bak
+*.bak-*
+docs/ops/AGENT-HANDOFF-C22-VM-ORACLE.md
+docs/ops/AGENT-PROMPT-C22-VM-MONITOR.md

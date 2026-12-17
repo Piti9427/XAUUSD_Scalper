@@ -1,0 +1,46 @@
+{
+  "base": {
+    "risk_matched": {
+      "p": 1.0,
+      "weeks": 153,
+      "scenarios": 2,
+      "statistic": 0
+    },
+    "unscaled": {
+      "p": 1.0,
+      "weeks": 153,
+      "scenarios": 2,
+      "statistic": 0
+    },
+    "risk_matched_mean": {
+      "standalone": -0.2600374416433264,
+      "impact": -0.2600374416433264
+    },
+    "unscaled_mean": {
+      "standalone": -0.2600374416433264,
+      "impact": -0.2600374416433264
+    }
+  },
+  "x2": {
+    "risk_matched": {
+      "p": 1.0,
+      "weeks": 153,
+      "scenarios": 2,
+      "statistic": 0
+    },
+    "unscaled": {
+      "p": 1.0,
+      "weeks": 153,
+      "scenarios": 2,
+      "statistic": 0
+    },
+    "risk_matched_mean": {
+      "standalone": -0.2425001867413656,
+      "impact": -0.2425001867413656
+    },
+    "unscaled_mean": {
+      "standalone": -0.2425001867413656,
+      "impact": -0.2425001867413656
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "challenger": "silver",
+  "train_beats_control": true,
+  "check_beats_control": true,
+  "check_positive": false,
+  "check_fills": true,
+  "advance": false,
+  "original_setups": 589
+}

@@ -1,0 +1,13 @@
+{
+  "complete_m5": 349428,
+  "funnel": {
+    "displacement": 1848,
+    "fvg": 1469,
+    "mss": 3813,
+    "sweep": 9778
+  },
+  "last_close": "2019-12-31 21:55:00+00:00",
+  "prereg_sha256": "fb4b70500f57f00b64085764c49460b6af3cdb6dbbf6fdab94781760aa39b1d2",
+  "source_sha256": "abe9394d05e218eacc1cee8d90eeca8be6977340287013f0160b60541643dfee",
+  "start": "2015-01-01 23:10:00+00:00"
+}

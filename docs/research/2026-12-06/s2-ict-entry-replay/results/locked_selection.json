@@ -1,0 +1,41 @@
+{
+  "prereg_sha256": "f0a1edbf8a7a70e4a5a1bf8b52670bae8c5772de986aca4d8f69eb33c990abd2",
+  "implementation_sha256": "81fead6b01e58436905f4501d23aca9f290069dd07466e4532b47134a2ce1b46",
+  "challenger": "silver",
+  "train_beats_control": true,
+  "ranks": [
+    {
+      "variant": "silver",
+      "score": -2.4833214951726363
+    },
+    {
+      "variant": "ote",
+      "score": -2.7187331685775504
+    },
+    {
+      "variant": "unicorn_full",
+      "score": -4.051152313765872
+    },
+    {
+      "variant": "h4_killzone",
+      "score": -5.192882550380829
+    },
+    {
+      "variant": "killzone",
+      "score": -9.532236572243878
+    },
+    {
+      "variant": "unicorn_ce",
+      "score": -10.232724852858968
+    },
+    {
+      "variant": "h4",
+      "score": -13.431863614946131
+    },
+    {
+      "variant": "boundary",
+      "score": -32.922399008873185
+    }
+  ],
+  "original_setups": 874
+}
