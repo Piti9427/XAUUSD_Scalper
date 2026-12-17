@@ -11,7 +11,7 @@ The live C22 5751 identifiers (`selected-24f6df0a526759a5`, candidate `98d2a6ae8
 - Spread 0.24, stress 0.36. Slippage 0.10 on entries, stops, daily-stop flats, and end-of-window exits. Take-profit is a limit with slippage 0. Same-bar stop and target collisions resolve to the stop. A gap through the target fills at the target.
 - Commission 0. Buy swap points -467.9 and -476.0 are both required. Drift -602.4 is stress. Sell swap is 0. No Wednesday triple swap is applied; that clock is not in the pinned policy. Rollover is the UTC date change, not a verified Exness server midnight.
 - Point size 0.001, contract 100 oz, lot minimum and step 0.01. These broker fields are assumptions. Execution review stays `INCONCLUSIVE` and live promotion stays `BLOCKED` until a terminal snapshot confirms them.
-- Account: 400 USD at the start of every window, 10% risk cap sized through stop distance plus stop slippage, lot step floored, 10% daily stop on marked equity, F3 (one losing close per UTC day), 30-minute cooldown, 480-minute post-loss wait, one position.
+- Account: 400 USD at the start of every window, 10% risk cap sized through stop distance plus stop slippage, lot step floored, 10% daily stop on marked equity, F3 (one losing close per UTC day), 30-minute cooldown, 480-minute post-loss wait, one position. A daily-stop liquidation halts new entries for the rest of that UTC day even when the closed trade's net versus entry is positive.
 
 Selection uses only `base_4760` (spread 0.24, buy swap -476.0) on the 2015–2019 train. 2010 is indicator warmup and is not scored. Walk-forward test years are 2018, 2019, and 2020, each reset to 400 USD. They do not change the winner. OOS is 2021 through the last pinned bar (the source ends August 2026; the manifest records that end and does not invent September–December). Holdout is 2011–2014, scored once after the winner exists.
 
@@ -25,7 +25,7 @@ Selectable compression specs: `squeeze_h1_r07_n20`, `squeeze_h1_r07_n12`. The br
 
 Non-selectable names are the preregistered neighbors. A neighbor ring passes only when more than half of them have train net above 0 and profit factor above 1. The winner is not replaced by a neighbor.
 
-`router_v1` uses the three family winners. At an H1 close it reads the last closed H4 efficiency. Efficiency at or above 0.35 takes only an H4 trend signal that closes on that timestamp. Otherwise an active H1 squeeze break is next. Otherwise efficiency below 0.25 can take the range signal. A trend regime does not fall through into range.
+`router_v1` uses the three family winners. At an H1 close it reads the last closed H4 efficiency. Efficiency at or above 0.35 takes only an H4 trend signal that closes on that timestamp. An H1 trend winner is scored in the trend family and does not feed the router trend leg. Otherwise an active H1 squeeze break is next. Otherwise efficiency below 0.25 can take the range signal. A trend regime does not fall through into range.
 
 Rank on the train window: median calendar-year net, total net, profit factor, trade count, lower max drawdown, then name. Null profit factor sorts last, not as infinity.
 
