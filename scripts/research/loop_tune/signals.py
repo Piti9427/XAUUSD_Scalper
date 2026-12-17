@@ -144,6 +144,11 @@ def intents_for_spec(spec: Spec, frames: dict[int, pd.DataFrame]) -> list[Intent
     return intents_from_frame(spec, frames[spec.timeframe])
 
 
+def is_h4_close(stamp: pd.Timestamp) -> bool:
+    """True when `stamp` is a 4-hour boundary. H4 signals become tradable then."""
+    return stamp == stamp.floor("240min")
+
+
 def latest_h4_efficiency(h4: pd.DataFrame, when: pd.Timestamp) -> float:
     """Efficiency of the last H4 bar whose close is at or before `when`."""
     if "efficiency" not in h4.columns:
@@ -176,7 +181,10 @@ def route_intents(
         chosen: Intent | None = None
         grouped = {family: intent for family, intent in by_time[stamp]}
         if np.isfinite(efficiency) and efficiency >= trend_min:
-            chosen = grouped.get("trend")
+            # Trend regime stays flat unless an H4 signal closes on this timestamp.
+            candidate = grouped.get("trend")
+            if candidate is not None and is_h4_close(stamp):
+                chosen = candidate
         elif "compression" in grouped:
             chosen = grouped["compression"]
         elif np.isfinite(efficiency) and efficiency < range_max:

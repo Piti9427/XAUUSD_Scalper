@@ -27,16 +27,18 @@ from scripts.research.loop_tune.preregister import (
     SPECS,
     WINDOWS,
     assert_valid_extension,
+    SPEC_BY_NAME,
     grid_payload,
     selectable,
     sha256_payload,
 )
-from scripts.research.loop_tune.pipeline import run_window, selection_record
+from scripts.research.loop_tune.pipeline import router_intents_for, run_window, selection_record
 from scripts.research.loop_tune.report import comparison_row
 from scripts.research.loop_tune.run import execute, main
 from scripts.research.loop_tune.signals import (
     Intent,
     add_features,
+    intents_for_spec,
     intents_from_frame,
     resample_mid,
     route_intents,
@@ -275,6 +277,66 @@ class SignalTests(unittest.TestCase):
         no_fallthrough = route_intents([], [], other, h4)
         self.assertEqual(no_fallthrough, [])
 
+    def test_h1_trend_winner_cannot_trade_off_an_h4_close(self):
+        # Hourly index starts at 01:00 so most H1 closes are not H4 closes.
+        index = pd.date_range("2020-01-01 01:00", periods=120, freq="60min", tz="UTC")
+        close = np.concatenate([np.full(60, 2000.0), np.linspace(2000.0, 2200.0, 60)])
+        h1 = add_features(
+            pd.DataFrame(
+                {
+                    "open": np.r_[close[0], close[:-1]],
+                    "high": close + 1.0,
+                    "low": close - 1.0,
+                    "close": close,
+                },
+                index=index,
+            )
+        )
+        h4_index = pd.date_range("2019-12-31", periods=40, freq="240min", tz="UTC")
+        h4 = pd.DataFrame(
+            {
+                "open": 2000.0,
+                "high": 2001.0,
+                "low": 1999.0,
+                "close": 2000.0,
+                "atr": 1.0,
+                "efficiency": 0.9,
+                "rsi": 50.0,
+            },
+            index=h4_index,
+        )
+        frames = {60: h1, 240: h4}
+        h1_spec = SPEC_BY_NAME["trend_h1_ema20_50_eff35"]
+        raw = intents_for_spec(h1_spec, frames)
+        off_close = [
+            item for item in raw if item.available_time != item.available_time.floor("240min")
+        ]
+        self.assertTrue(off_close)
+        routed = router_intents_for(
+            frames,
+            "trend_h1_ema20_50_eff35",
+            "range_h1_sma20_ext15",
+            "squeeze_h1_r07_n20",
+        )
+        routed_times = {item.available_time for item in routed}
+        self.assertTrue(routed_times.isdisjoint(item.available_time for item in off_close))
+        # Same clock, called directly: trend regime does not take the off-close intent.
+        direct = route_intents(
+            [Intent(off_close[0].available_time, 1, 1.0, 2.0, h1_spec.name)],
+            [],
+            [],
+            h4,
+        )
+        self.assertEqual(direct, [])
+
+    def test_h4_trend_signal_still_routes_on_its_close(self):
+        h4_index = pd.date_range("2020-01-01", periods=1, freq="240min", tz="UTC")
+        h4 = pd.DataFrame({"efficiency": [0.9]}, index=h4_index)
+        close = h4_index[0] + pd.Timedelta(minutes=240)
+        routed = route_intents([Intent(close, 1, 1.0, 2.0, "trend_h4")], [], [], h4)
+        self.assertEqual(len(routed), 1)
+        self.assertEqual(routed[0].available_time, close)
+
 
 class SimulatorTests(unittest.TestCase):
     def test_long_tp_has_no_exit_slippage_and_sl_does(self):
@@ -366,6 +428,40 @@ class SimulatorTests(unittest.TestCase):
             end,
         ).trades[0]
         self.assertEqual(sell["swap"], 0.0)
+
+    def test_daily_stop_halts_the_day_when_the_trade_is_still_green(self):
+        # Long at 2000, prior close 2005, next open 2002. Marked equity is
+        # through the 10% day stop while the fill is still above entry.
+        start = pd.Timestamp("2020-01-01 12:00", tz="UTC")
+        prior_close = pd.Timestamp("2020-01-01 23:59", tz="UTC")
+        next_open = pd.Timestamp("2020-01-02 00:00", tz="UTC")
+        later = next_open + pd.Timedelta(minutes=31)
+        end = later + pd.Timedelta(minutes=1)
+        stamps = [start, prior_close, next_open, later]
+        book = pd.DataFrame(
+            {
+                "open": [2000.0, 2005.0, 2002.0, 2002.0],
+                "high": [2005.0, 2005.0, 2002.0, 2002.0],
+                "low": [2000.0, 2005.0, 2002.0, 2002.0],
+                "close": [2005.0, 2005.0, 2002.0, 2002.0],
+            },
+            index=pd.DatetimeIndex(stamps),
+        )
+        result = simulate(
+            book,
+            [
+                Intent(start, 1, 2.0, 3.0, "first"),
+                Intent(later, 1, 2.0, 3.0, "same_day"),
+            ],
+            scenario("base_4760"),
+            start,
+            end,
+        )
+        self.assertEqual(len(result.trades), 1)
+        trade = result.trades[0]
+        self.assertEqual(trade["reason"], "DAILY_STOP")
+        self.assertGreater(trade["net"], 0)
+        self.assertAlmostEqual(trade["net"], 20.596, places=3)
 
     def test_f3_cooldown_and_post_loss_wait(self):
         # Loss at 16:10, same-day reentry blocked, next day before 480 minutes blocked.

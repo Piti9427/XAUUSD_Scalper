@@ -146,6 +146,9 @@ def simulate(
         prev_mark = balance
         busy_until = exit_time
         cooldown_until = exit_time + policy.cooldown
+        # A daily-stop flat ends the UTC day even when the trade is still green vs entry.
+        if reason == "DAILY_STOP":
+            day_halted = True
         if net < 0:
             day_losses += 1
             post_loss_until = exit_time + policy.post_loss_wait

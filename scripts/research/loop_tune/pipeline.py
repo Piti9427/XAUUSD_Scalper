@@ -123,10 +123,15 @@ def score_selected(
 def router_intents_for(
     frames, trend_name: str, range_name: str, compression_name: str
 ) -> list[Intent]:
+    """Trend leg is an H4 spec only. An H1 winner stays in its family and does not route."""
     from .preregister import SPEC_BY_NAME
 
+    trend_spec = SPEC_BY_NAME[trend_name]
+    if trend_spec.family != "trend":
+        raise ValueError(f"{trend_name} is not a trend spec")
+    trend_intents = intents_for_spec(trend_spec, frames) if trend_spec.timeframe == 240 else []
     return route_intents(
-        intents_for_spec(SPEC_BY_NAME[trend_name], frames),
+        trend_intents,
         intents_for_spec(SPEC_BY_NAME[compression_name], frames),
         intents_for_spec(SPEC_BY_NAME[range_name], frames),
         frames[240],
