@@ -52,9 +52,10 @@ logs/
 *.npy
 *.npz
 
-# Historical CSV Datasets (Large Data)
+# Historical CSV datasets and loop-tune caches stay local.
 data/*.csv
 data/**/*.csv
+data/research/
 !data/.gitkeep
 
 # Local backtest, research, and probe dumps
