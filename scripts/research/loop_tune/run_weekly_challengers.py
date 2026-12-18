@@ -50,17 +50,23 @@ SYMBOL_ALIASES = {
     "XAUUSD": ("XAUUSD", "GOLD"),
     "SPXUSD": ("SPXUSD", "US500", "SPX500", "USA500"),
     "NSXUSD": ("NSXUSD", "USTEC", "NAS100", "US100", "NDX100"),
+    "WTIUSD": ("WTIUSD", "XTIUSD", "USOIL"),
+    "XAGUSD": ("XAGUSD", "SILVER"),
 }
-DATA_SUFFIXES = (".csv", ".csv.gz", ".txt", ".parquet")
+PICKLE_SUFFIXES = (".pkl", ".pkl.gz", ".pickle")
+DATA_SUFFIXES = (".csv", ".csv.gz", ".txt", ".parquet") + PICKLE_SUFFIXES
 _TOKEN = r"(?<![A-Z0-9]){}(?![A-Z0-9])"
 OTHER_TF = re.compile(_TOKEN.format(r"(M2|M3|M5|M10|M15|M30|H1|H2|H4|H6|H8|H12|D1|W1|MN1|TICKS?)"))
 M1_TOKEN = re.compile(_TOKEN.format(r"(M1|1M|1MIN|MINUTE)"))
 TIME_COLUMNS = ("time", "timestamp", "datetime", "date_time", "gmt_time", "local_time",
                 "time_utc", "utc", "dt")  # fmt: skip
-ENTRY_COLUMNS = ("entry_time", "open_time", "time_open", "opentime", "entry_ts", "entered_at")
-EXIT_COLUMNS = ("exit_time", "close_time", "time_close", "closetime", "exit_ts", "exited_at")
-NET_COLUMNS = ("net_usd", "net", "pnl_usd", "pnl", "net_profit", "profit_net")
+ENTRY_COLUMNS = ("entry_time", "open_time", "time_open", "opentime", "entry_ts", "entered_at",
+                 "entry_dt", "entry_datetime", "entry_timestamp", "opened_at", "time_entry")  # fmt: skip
+EXIT_COLUMNS = ("exit_time", "close_time", "time_close", "closetime", "exit_ts", "exited_at",
+                "exit_dt", "exit_datetime", "exit_timestamp", "closed_at", "time_exit")  # fmt: skip
+NET_COLUMNS = ("net_usd", "net", "pnl_usd", "pnl", "net_profit", "profit_net", "net_pnl", "pnl_net")
 DIRECTION_COLUMNS = ("direction", "side", "type", "dir")
+LOT_COLUMNS = ("lots", "lot", "volume", "size")
 ROLES_WITH_STRESS = ("reference", "primary", "extension")
 
 
@@ -108,7 +114,43 @@ def _sniff_sep(path: Path) -> str:
     return r"\s+"
 
 
+def _is_pickle(path: Path) -> bool:
+    return any(Path(path).name.lower().endswith(s) for s in PICKLE_SUFFIXES)
+
+
+def _frame_from_object(obj, path: Path, symbol: str | None = None) -> pd.DataFrame:
+    """DataFrame from a pickled payload: frame, MT5 rates array, records, or a keyed dict."""
+    if isinstance(obj, pd.DataFrame):
+        return obj
+    if isinstance(obj, np.ndarray) and obj.dtype.names:
+        return pd.DataFrame.from_records(obj)
+    if isinstance(obj, (list, tuple)) and obj and all(isinstance(r, dict) for r in obj):
+        return pd.DataFrame(list(obj))
+    if isinstance(obj, dict) and obj:
+        items = [(re.sub(r"[^A-Z0-9]", "", str(k).upper()), v) for k, v in obj.items()]
+        tables = [(k, v) for k, v in items if isinstance(v, (pd.DataFrame, np.ndarray, dict))]
+        if symbol:
+            aliases = SYMBOL_ALIASES.get(symbol, (symbol,))
+            hits = [v for k, v in tables if any(a in k for a in aliases)]
+            if len(hits) == 1:
+                return _frame_from_object(hits[0], path)
+        tagged = [v for k, v in tables if M1_TOKEN.search(k) or k in ("M1", "1MIN")]
+        if len(tagged) == 1:
+            return _frame_from_object(tagged[0], path, symbol)
+        for key in ("RATES", "BARS", "DATA", "TRADES", "FRAME", "DF"):
+            match = [v for k, v in tables if k == key]
+            if match:
+                return _frame_from_object(match[0], path, symbol)
+        if len(tables) == 1:
+            return _frame_from_object(tables[0][1], path, symbol)
+        if all(isinstance(v, (list, np.ndarray, pd.Series)) for _, v in items):
+            return pd.DataFrame(obj)
+    raise ValueError(f"{path}: unsupported pickle payload {type(obj).__name__}")
+
+
 def _parse_times(values: pd.Series) -> pd.DatetimeIndex:
+    if pd.api.types.is_datetime64_any_dtype(values):
+        return pd.DatetimeIndex(values)
     if pd.api.types.is_numeric_dtype(values):
         top = float(np.nanmax(np.abs(values.to_numpy(float))))
         unit = "ns" if top > 1e17 else "us" if top > 1e14 else "ms" if top > 1e11 else "s"
@@ -133,10 +175,14 @@ def _ohlc_from(frame: pd.DataFrame, path: Path) -> pd.DataFrame:
     raise ValueError(f"{path}: no open/high/low/close columns in {sorted(cols)}")
 
 
-def read_ohlc_file(path: Path, tz: str = "UTC") -> pd.DataFrame:
+def read_ohlc_file(path: Path, tz: str = "UTC", symbol: str | None = None) -> pd.DataFrame:
     path = Path(path)
-    if path.name.lower().endswith(".parquet"):
-        frame = pd.read_parquet(path)
+    if path.name.lower().endswith(".parquet") or _is_pickle(path):
+        if _is_pickle(path):
+            # Pickles execute code on load; only point this at research files you produced.
+            frame = _frame_from_object(pd.read_pickle(path), path, symbol)
+        else:
+            frame = pd.read_parquet(path)
         if isinstance(frame.index, pd.DatetimeIndex):
             frame = frame.reset_index()
     else:
@@ -169,7 +215,7 @@ def read_ohlc_file(path: Path, tz: str = "UTC") -> pd.DataFrame:
     return out[sane]
 
 
-def read_m1(paths: list[Path], tz: str = "UTC") -> pd.DataFrame:
+def read_m1(paths: list[Path], tz: str = "UTC", symbol: str | None = None) -> pd.DataFrame:
     """Concatenate M1 files. Separate bid/ask files are averaged to a midpoint."""
     if not paths:
         raise ValueError("no M1 files")
@@ -177,11 +223,11 @@ def read_m1(paths: list[Path], tz: str = "UTC") -> pd.DataFrame:
     bid = [p for p, n in zip(paths, upper) if re.search(_TOKEN.format("BID"), n)]
     ask = [p for p, n in zip(paths, upper) if re.search(_TOKEN.format("ASK"), n)]
     if bid and ask:
-        b = _concat([read_ohlc_file(p, tz) for p in bid])
-        a = _concat([read_ohlc_file(p, tz) for p in ask])
+        b = _concat([read_ohlc_file(p, tz, symbol) for p in bid])
+        a = _concat([read_ohlc_file(p, tz, symbol) for p in ask])
         common = b.index.intersection(a.index)
         return (b.loc[common] + a.loc[common]) / 2.0
-    return _concat([read_ohlc_file(p, tz) for p in (bid or paths)])
+    return _concat([read_ohlc_file(p, tz, symbol) for p in (bid or paths)])
 
 
 def _concat(frames: list[pd.DataFrame]) -> pd.DataFrame:
@@ -190,9 +236,18 @@ def _concat(frames: list[pd.DataFrame]) -> pd.DataFrame:
 
 
 def read_external_trades(path: Path, tz: str = "UTC") -> pd.DataFrame:
-    """5751 trade list -> entry_ns, exit_ns, net_usd, direction."""
-    frame = _clean_columns(pd.read_csv(path, sep=_sniff_sep(Path(path))))
+    """5751 trade list (CSV or pickle) -> entry_ns, exit_ns, net_usd, direction, lots."""
+    path = Path(path)
+    if _is_pickle(path):
+        frame = _frame_from_object(pd.read_pickle(path), path)
+        if isinstance(frame.index, pd.DatetimeIndex):
+            frame = frame.reset_index()
+    else:
+        frame = pd.read_csv(path, sep=_sniff_sep(path))
+    frame = _clean_columns(frame)
     entry_col = next((c for c in ENTRY_COLUMNS if c in frame.columns), None)
+    if entry_col is None and "index" in frame.columns:
+        entry_col = "index"
     exit_col = next((c for c in EXIT_COLUMNS if c in frame.columns), None)
     if entry_col is None or exit_col is None:
         raise ValueError(f"{path}: need entry and exit time columns, got {list(frame.columns)}")
@@ -221,12 +276,14 @@ def read_external_trades(path: Path, tz: str = "UTC") -> pd.DataFrame:
         idx = idx.tz_localize(tz) if idx.tz is None else idx
         return idx.tz_convert("UTC").as_unit("ns").asi8
 
+    lot_col = next((c for c in LOT_COLUMNS if c in frame.columns), None)
     out = pd.DataFrame(
         {
             "entry_ns": stamps(entry_col),
             "exit_ns": stamps(exit_col),
             "net_usd": net.to_numpy(float),
             "direction": direction,
+            "lots": frame[lot_col].to_numpy(float) if lot_col else np.full(len(frame), np.nan),
         }
     )
     if (out.exit_ns < out.entry_ns).any():
