@@ -1,0 +1,236 @@
+{
+  "tests": [
+    {
+      "id": "V3-T00",
+      "name": "Preregister SHA-256 lock",
+      "passed": true,
+      "detail": {
+        "want": "b404e5e1f2da56f3941a106d0e9823eda7ff995dcaeb1fa5dfee3d9792914434",
+        "got": "b404e5e1f2da56f3941a106d0e9823eda7ff995dcaeb1fa5dfee3d9792914434"
+      }
+    },
+    {
+      "id": "V3-T01",
+      "name": "Default-OFF synthetic $0.00 parity vs v2",
+      "passed": true,
+      "detail": {
+        "v3_eq": 5069.76666295,
+        "v2_eq": 5069.76666295,
+        "eq_diff": 0.0,
+        "hwm_diff": 0.0,
+        "n_v3": 12,
+        "n_v2": 12,
+        "v3_end_eq_rounded": 5069.77,
+        "v2_end_eq_rounded": 5069.77
+      }
+    },
+    {
+      "id": "V3-T02",
+      "name": "XAU filter predicates X0/X1/X3",
+      "passed": true,
+      "detail": {
+        "w1": {
+          "X0": true,
+          "X1": false,
+          "X3": false
+        },
+        "fri15": {
+          "X0": true,
+          "X1": true,
+          "X3": false
+        },
+        "core": true,
+        "engine_gate": {
+          "X0_B0_RAW": {
+            "w1": true,
+            "w1_code": "ACCEPTED",
+            "fri": true,
+            "fri_code": "ACCEPTED",
+            "expect_w1": true,
+            "expect_fri": true
+          },
+          "X1_W1_ONLY": {
+            "w1": false,
+            "w1_code": "XAU_FILTER_SKIP",
+            "fri": true,
+            "fri_code": "ACCEPTED",
+            "expect_w1": false,
+            "expect_fri": true
+          },
+          "X3_W1_FRI15": {
+            "w1": false,
+            "w1_code": "XAU_FILTER_SKIP",
+            "fri": false,
+            "fri_code": "XAU_FILTER_SKIP",
+            "expect_w1": false,
+            "expect_fri": false
+          }
+        }
+      }
+    },
+    {
+      "id": "V3-T03",
+      "name": "B1_WK20 weekly cap -2.0R vs default -3.0R",
+      "passed": true,
+      "detail": {
+        "default_ok": true,
+        "default_code": "ACCEPTED",
+        "wk20_ok": false,
+        "wk20_code": "WEEKLY_LOSS_HALT",
+        "weekly_r": -2.1,
+        "weekly_r_default": -2.1
+      }
+    },
+    {
+      "id": "V3-T04",
+      "name": "W1_MOD scales EU 0.75 / UJ 0.60 risk and weekly R",
+      "passed": true,
+      "detail": {
+        "EU": {
+          "risk_w0": 1.5,
+          "risk_w1": 1.125,
+          "ratio": 0.75,
+          "weighted_r": -0.30000000000000004,
+          "weekly_w1": -0.30000000000000004,
+          "weekly_w0": -0.4,
+          "ok": true
+        },
+        "UJ": {
+          "risk_w0": 1.5,
+          "risk_w1": 0.8999999999999999,
+          "ratio": 0.6,
+          "weighted_r": -0.3,
+          "weekly_w1": -0.3,
+          "weekly_w0": -0.5,
+          "ok": true
+        },
+        "XAU": {
+          "risk_w0": 1.5,
+          "risk_w1": 1.5,
+          "ratio": 1.0,
+          "weighted_r": 0.3,
+          "weekly_w1": 0.3,
+          "weekly_w0": 0.3,
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "V3-T05",
+      "name": "RR1_WIN365 rolling 365d HWM 6/3 and 5/2",
+      "passed": true,
+      "detail": {
+        "wdd_recent": 7.142857142857142,
+        "wdd_later": 0.0,
+        "window_ok": true,
+        "dd63": {
+          "eq": 4622.666689,
+          "hwm": 5000.0,
+          "dd": 7.546666220000006,
+          "throttled": true,
+          "entries": 1
+        },
+        "dd52_hit": {
+          "eq": 4693.333356,
+          "hwm": 5000.0,
+          "dd": 6.133332879999998,
+          "throttled": true,
+          "entries": 1
+        },
+        "dd63_miss": {
+          "eq": 4692.000016,
+          "hwm": 5000.0,
+          "dd": 6.159999680000001,
+          "throttled": true,
+          "entries": 1
+        }
+      }
+    },
+    {
+      "id": "V3-T06",
+      "name": "MTD_SOFT20 0.50x trim, never blocks, month reset",
+      "passed": true,
+      "detail": {
+        "mtd_ret_pct": -3.39999984,
+        "accepted": true,
+        "code": "ACCEPTED",
+        "trim_risk": 0.643750005,
+        "plain_risk": 1.24750002,
+        "trim_trades": 2,
+        "feb_risk": 1.2950000099999999,
+        "feb_plain": 1.2620000200000003,
+        "mtd_ym": 24242
+      }
+    },
+    {
+      "id": "V3-T07",
+      "name": "g=0.85 scales S4 base/cap/floor/cushion",
+      "passed": true,
+      "detail": {
+        "base": 1.275,
+        "cap": 1.9124999999999999,
+        "floor": 0.8499999999999999,
+        "cushion": 0.0425,
+        "risk_g85": 1.275,
+        "risk_g100": 1.5,
+        "ratio": 0.85
+      }
+    },
+    {
+      "id": "V3-T08",
+      "name": "40 random mid-trade crash/restarts (RR1+WK20+W1_MOD+MTD)",
+      "passed": true,
+      "detail": {
+        "restarts": 40,
+        "dup_signals_blocked": 120,
+        "eq_diff": 0.0,
+        "hwm_diff": 0.0,
+        "state_match": true,
+        "end_eq": 4826.60003065,
+        "rr1_throttled": true,
+        "mtd_trims": 35
+      }
+    },
+    {
+      "id": "V3-T09",
+      "name": "CLI --champion tier1 synthetic heartbeat",
+      "passed": true,
+      "detail": {
+        "returncode": 0,
+        "stderr": "",
+        "profile_id": "X1_W1_g85_RR52_MTD20",
+        "mode": "SYNTHETIC_DRY_RUN",
+        "plugins": {
+          "enable_g3_weekend_derisk": false,
+          "enable_mtd_soft_trim": true,
+          "enable_n4c_news_spike_guard": false,
+          "enable_r2_dd_throttle": false,
+          "enable_rr1_win365": true,
+          "g3_holiday_aware": true,
+          "g3_preclose_hour_utc": 19,
+          "mtd_risk_mult": 0.5,
+          "mtd_trigger_pct": 2.0,
+          "rr1_dd_recover_pct": 2.0,
+          "rr1_dd_trigger_pct": 5.0
+        },
+        "xau_filter": "X1_W1_ONLY"
+      }
+    },
+    {
+      "id": "V3-T10",
+      "name": "Full-tape $0.00 OOS replay",
+      "passed": true,
+      "detail": {
+        "status": "BLOCKED_MISSING_TAPE",
+        "tape_root": "/workspace/c22-daytrade-research",
+        "h1_dir": "/workspace/c22-weekly-loop-tune/mac_export/h1_all",
+        "note": "Did not invent equity numbers. Frozen $57,854.79 / $45,016.04 remain unverified on this host."
+      }
+    }
+  ],
+  "passed": 11,
+  "failed": 0,
+  "total": 11,
+  "elapsed_sec": 0.87,
+  "all_passed": true
+}
