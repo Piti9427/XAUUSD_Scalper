@@ -1,0 +1,169 @@
+{
+  "updated_at": "2026-12-19 18:46 ICT",
+  "release_baseline": "c22-demo release 5751 (XAUUSDm Native B0)",
+  "core_upgrades_loops_11_17": {
+    "xau_filter": "Drop FRI15 hard skip permanently (reclaimed +7.94R STD / +12.53R ProSF). Use X0_B0_RAW (0 calendar params) or X1_W1_ONLY (skip Wed 18-21 UTC BUY only).",
+    "dd_brake": "RR1_WIN365 (Rolling 365-day HWM DD-brake: 6%->3% or 5%->2%) replacing all-time HWM R2. Slashes IS MaxUW 2,177d -> 919-921d.",
+    "weekly_brake": "B1_WK20 (Weekly -2.0R portfolio brake, replacing -3.0R).",
+    "sleeve_weights": "W1_MOD (XAU 1.00, EU 0.75, UJ 0.60) for Balanced/Risk-Parity; W0_EQ (1.00, 1.00, 1.00) for Max ProSF Equity.",
+    "mtd_soft_trim": "Causal MTD_SOFT20 (-2.0% realized MTD drawdown -> 0.50x risk for remainder of month; never hard-stops) for BNI-01 Risk-Parity Champion.",
+    "broker_optimal": "EXNESS_PRO (Extended Swap-Free) for Runner; EXNESS_RAW for High-WR Blend50; EXNESS_CENT (0.0001 lot) for $400 micro capital.",
+    "shadow_engine": "/workspace/c22-loop13b-shadow-v2/ (12/12 unit tests, $0.00 parity, 40-restart crash recovery)."
+  },
+  "champions": {
+    "tier1_risk_parity_bni01_champ": {
+      "name": "X1_W1_g85_RR52_MTD20",
+      "source_loop": "Loop 17A",
+      "params": {
+        "xau": "X1_W1_ONLY",
+        "weights": [
+          1.0,
+          0.75,
+          0.6
+        ],
+        "global_scale": 0.85,
+        "s4_base_cap": [
+          1.275,
+          1.9125
+        ],
+        "dd_brake": "RR1_WIN365_5_2",
+        "weekly_brake": -2.0,
+        "mtd_soft_trim": "-2.0% -> 0.5x"
+      },
+      "oos_std_5k": {
+        "end_usd": 33909.5,
+        "dd_pct": 6.74,
+        "calmar": 4.77,
+        "mc_dd95": 11.56,
+        "mc_p_beat_cal_vs_r2": 58.4,
+        "mc_p_lower_dd_vs_r2": 52.4,
+        "torture_wins": "8/8"
+      },
+      "oos_prosf_5k": {
+        "end_usd": 39379.31,
+        "dd_pct": 5.69,
+        "calmar": 6.16,
+        "mc_dd95": 10.85,
+        "mc_p_beat_cal_vs_r2": 66.2,
+        "mc_p_lower_dd_vs_r2": 61.1,
+        "is_dd_pct": 8.15,
+        "is_uw_days": 1196
+      }
+    },
+    "tier2_balanced_calmar_champ": {
+      "name": "X1_RR1_WK20_W1_MOD",
+      "source_loop": "Loop 16A",
+      "params": {
+        "xau": "X1_W1_ONLY",
+        "weights": [
+          1.0,
+          0.75,
+          0.6
+        ],
+        "global_scale": 1.0,
+        "s4_base_cap": [
+          1.5,
+          2.25
+        ],
+        "dd_brake": "RR1_WIN365_6_3",
+        "weekly_brake": -2.0
+      },
+      "oos_std_5k": {
+        "end_usd": 48214.0,
+        "dd_pct": 7.58,
+        "calmar": 5.16,
+        "yearly_wins": "7/7",
+        "yearly_dd_wins": "5/7",
+        "torture_wins": "8/8",
+        "mc_p_beat_cal_vs_r2": 60.0,
+        "mc_p_beat_cal_vs_s4": 82.5
+      },
+      "oos_prosf_5k": {
+        "end_usd": 55507.0,
+        "dd_pct": 8.06,
+        "calmar": 5.21,
+        "cohort_h2h_ret_both": "91.5% / 80.3%",
+        "is_uw_days": 921
+      }
+    },
+    "tier3_high_growth_champ": {
+      "name": "X0_RR1_WK20_W0_EQ (and W1_MOD_S4_175)",
+      "source_loop": "Loop 16A / 16B",
+      "params": {
+        "xau": "X0_B0_RAW",
+        "weights": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "s4_base_cap": [
+          1.5,
+          2.25
+        ],
+        "dd_brake": "RR1_WIN365_6_3",
+        "weekly_brake": -2.0
+      },
+      "oos_prosf_5k": {
+        "end_usd": 80919.0,
+        "dd_pct": 8.82,
+        "calmar": 5.66,
+        "sortino": 8.27,
+        "yearly_wins": "7/7",
+        "cohort_h2h_ret_both": "97.2% / 80.3%",
+        "mc_p_beat_cal_vs_r2": 75.9,
+        "is_uw_days": 919
+      },
+      "scaled_175_w1_mod": {
+        "std_end_usd": 70045.0,
+        "prosf_end_usd": 83277.0,
+        "std_dd_pct": 9.16,
+        "std_calmar": 5.11,
+        "prosf_calmar": 6.69,
+        "yearly_wins_both_brokers": "7/7",
+        "mc_p_beat_cal_vs_s4": 88.2
+      }
+    },
+    "tier4_ultra_smooth_100pct_cohort_champ": {
+      "name": "X0_N4c_RR1P_WK20_W1_MOD_S4_225",
+      "source_loop": "Loop 16B",
+      "params": {
+        "xau": "X0_B0_RAW",
+        "news_guard": "N4c",
+        "weights": [
+          1.0,
+          0.75,
+          0.6
+        ],
+        "s4_base_cap": [
+          2.25,
+          3.375
+        ],
+        "dd_brake": "RR1P_WIN365",
+        "weekly_brake": -2.0
+      },
+      "oos_std_5k": {
+        "end_usd": 66624.0,
+        "dd_pct": 7.59,
+        "calmar": 6.03,
+        "coh12_pos_pct": 100.0,
+        "coh12_worst_pct": 2.6
+      },
+      "oos_prosf_5k": {
+        "end_usd": 86054.0,
+        "calmar": 6.69
+      }
+    },
+    "high_wr_blend50_champ": {
+      "name": "BLEND50_X0_RR1_WK20_W0_EQ",
+      "source_loop": "Loop 16A (upgraded from Loop 11D)",
+      "oos_std_5k": {
+        "end_usd": 43195.0,
+        "is_uw_days": 948
+      },
+      "oos_prosf_5k": {
+        "end_usd": 64311.0,
+        "is_uw_days": 919
+      }
+    }
+  }
+}

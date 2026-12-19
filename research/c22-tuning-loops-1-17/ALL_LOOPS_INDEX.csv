@@ -1,0 +1,19 @@
+loop,box_workspace,key_outcome
+Loop 1-10,/workspace/c22-5751-tuning .. c22-expansion-loop9-10,3-sleeve Runner (C0_BASE $57.9k/Cal 4.46) & High-WR foundations
+Loop 11 (A-D),/workspace/c22-scenarios-loop11,"M15 pullback rejected; EXNESS_PRO/RAW optimal; BLEND50_C0 promoted ($45k, WR 55.9%); ISS-01..08 logged"
+Loop 12A,/workspace/c22-loop12a-shadow-parity,"Shadow Parity Engine v1 (12/12 tests, $0.00 diff, 40-restart recovery); ISS-01/07/08 resolved"
+Loop 12B,/workspace/c22-loop12b-news-guard,"Causal news/spike guard N4c (Cal 4.66, 100% 12m cohorts, T5v DD95 14.89%)"
+Loop 12C,/workspace/c22-loop12c-weekend-gap,Weekend gap audit (33.6% OOS profit from weekend holds); G3_DERISK_50 & holiday pre-close discovered
+Loop 12D,/workspace/c22-loop12d-broker-cohort,"EXNESS_CENT solves $400 floor (ISS-05); R2_DD6_REC3 discovered (IS DD 12.68%, Cal 4.63)"
+Loop 13A,/workspace/c22-loop13a-synthesis,8-config ablation; all 8/8 offline blockers ISS-01..08 resolved
+Loop 13B,/workspace/c22-loop13b-shadow-v2,"Shadow Parity Engine v2 (12/12 tests, Pro/Raw/Cent, holiday pre-close, pluggable R2/N4c/G3, CLI)"
+Loop 14A,/workspace/c22-loop14a-vs-native-audit,Apples-to-apples H2H vs NATIVE_B0_S4_R2; uncovered 8 Beat-Native gaps (BNI-01..08)
+Loop 14B,/workspace/c22-loop14b-beat-native-tune,"DD-budgeted S4 ladder; Runner_C2_R2_S4_200 hits $74.8k STD / $95.5k ProSF, Cal 5.30/5.68 (7/8 gates)"
+Loop 15A,/workspace/c22-loop15a-concurrent-risk,"RR1_WIN365_6_3 slashes IS UW 2,177d->921d (BNI-05 RESOLVED), sweeps 8/8 Torture (BNI-06 RESOLVED)"
+Loop 15B,/workspace/c22-loop15b-sleeve-weights,"B1_WK20 (-2R weekly) + W1_MOD (1.0/0.75/0.60) lift Cal to 4.72/5.50, Worst Qtr -4.97%, 83.1% cohorts"
+Loop 15C,/workspace/c22-loop15c-xau-ablation,"FRI15 cost +7.94R/+12.53R on XAU; BNI-03 RESOLVED; P3_X0_B0_RAW hits $83.9k ProSF (7/7 yrs, 95.8% cohorts)"
+Loop 15D,/workspace/c22-loop15d-soft-n4c-scaled,SN4_SOFT50_R2 resolves BNI-06 (7/8); C4_N4c_R2P_S4_250 hits $77.9k/$98.8k with 100% Coh12
+Loop 16A,/workspace/c22-loop16a-grand-synthesis,"X1_RR1_WK20_W1_MOD first STD Cal >5.0 (5.16, 8/8 Torture); X0_W0_EQ $80.9k ProSF (Sortino 8.27, 97.2% H2H)"
+Loop 16B,/workspace/c22-loop16b-scaled-smooth,BNI-07 RESOLVED (28/47); X0_N4c_RR1P_S4_225 $66.6k/$86.1k Cal 6.03/6.69 100% Coh12; W1_S4_175 7/7 yrs both brokers
+Loop 17A,/workspace/c22-loop17a-risk-parity,"BNI-01 RESOLVED BOTH brokers via X1_W1_g85_RR52_MTD20 (MC DD95 11.56%/10.85%, Cal 4.77/6.16); BNI-02 USD PF frontier proven"
+Loop 17B,/workspace/c22-loop17b-bni04-8of8,88 configs verified; single-sleeve Pareto frontier proven on BNI-04 -> 2-sleeve architecture recommended

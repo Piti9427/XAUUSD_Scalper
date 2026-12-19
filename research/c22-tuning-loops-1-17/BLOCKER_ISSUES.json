@@ -1,0 +1,96 @@
+{
+  "schema_version": "2.0.0",
+  "updated_at_utc7": "2026-12-19T17:05:00+07:00",
+  "summary": {
+    "total_issues": 8,
+    "offline_resolved": 8,
+    "open_offline_blockers": 0,
+    "remaining_before_live_cutover": [
+      "Owner-approved live Exness demo shadow burn-in (>=4 weeks read-only/paper parity against live MT5 quotes & real spreads/latency)",
+      "Wire live Telegram/Slack alert webhooks & MT5 account_info() margin/tick feed into Shadow Parity Engine",
+      "Exness c22-demo account renewal (~2026-12-23 06:17 ICT)"
+    ]
+  },
+  "issues": [
+    {
+      "id": "ISS-01",
+      "severity": "P0_BLOCKER",
+      "category": "production_parity",
+      "title": "Multi-Symbol 3-Sleeve Engine + Atomic S4_House225 / Daily / Weekly Persistence",
+      "status": "RESOLVED_OFFLINE",
+      "resolved_in": "Loop 12A",
+      "evidence": "12/12 tests passed: 0-diff replay 2020-2026 (Runner 320/320 $57,854.79; Blend50 320/320 $45,016.04), 40 random mid-trade crash/restarts + 120 duplicate signal replays blocked idempotently with 0.0 diff via atomic JSON + SQLite WAL.",
+      "remaining_live_requirement": "Run owner-approved live Exness demo shadow burn-in against real MT5 quotes."
+    },
+    {
+      "id": "ISS-02",
+      "severity": "P0_BLOCKER",
+      "category": "execution_stress",
+      "title": "News-Spike Tail DD (T2_NEWS_SPIKE & T5_COMBINED_WORST)",
+      "status": "RESOLVED_WITH_SAFETY_LAYER",
+      "resolved_in": "Loop 12B + Loop 13A",
+      "evidence": "C2_R2 (R2_DD6_REC3) cuts Runner T2v DD95 16.89%->11.62% (Blend 15.55%->11.38%), T2p 10.39%->8.85%, and T5v 18.62%->12.76% (Blend 17.83%->12.42%). C1_N4c cuts physical 4x T2p DD95 to 6.69%/6.79% and T5v to 14.89%/14.28% (T5p 12.14%/11.94%). Root cause of verbatim T2v residual on N4c identified as 3 calm-bar path-flip artifacts in run_11c linear proxy.",
+      "remaining_live_requirement": "Select C2_R2 (Balanced) or C1_N4c (Ultra-Smooth) in live shadow config."
+    },
+    {
+      "id": "ISS-03",
+      "severity": "P0_BLOCKER",
+      "category": "risk_guardrail",
+      "title": "Weekend Gap-Risk Tail DD (T4_GAP_SHOCK <= 12.5%)",
+      "status": "RESOLVED_WITH_SAFETY_LAYER",
+      "resolved_in": "Loop 12C + Loop 13A",
+      "evidence": "Loop 13A proved both C2_R2 (T4 DD95 11.61% Runner / 11.48% Blend50) and C1_N4c (T4 DD95 11.69% / 11.65%) clear T4_GAP_SHOCK <= 12.5% (Exact & Strict) WITHOUT standalone Friday G3_DERISK_50 (which sacrificed 33.6% weekend-winner profit and cut Calmar 4.46->3.74).",
+      "remaining_live_requirement": "None offline; optional holiday-calendar awareness documented in Loop 12C/13A."
+    },
+    {
+      "id": "ISS-04",
+      "severity": "P1_HIGH",
+      "category": "broker_cost",
+      "title": "Exness Account Tier Selection & Extended Swap-Free vs Normal Swap Impact",
+      "status": "RESOLVED",
+      "resolved_in": "Loop 12D + Loop 13A",
+      "evidence": "EXNESS_PRO is optimal for Runner ($70,107 Cal 5.04 SF / $60,794 Cal 4.59 NS on C0_BASE; $58,857 Cal 5.25 SF on C2_R2; $33,744 Cal 5.38 SF on C1_N4c). EXNESS_RAW is optimal for Blend50 ($57,262 Cal 4.62 SF / $49,027 Cal 4.14 NS on C0_BASE; $46,571 Cal 4.95 SF on C2_R2). Losing Extended Swap-Free costs ~13-15% over 6.9y while keeping 4/4 2Y S2.0 intact.",
+      "remaining_live_requirement": "Provision Exness Pro (Runner) or Raw (Blend50) account at live cutover."
+    },
+    {
+      "id": "ISS-05",
+      "severity": "P1_HIGH",
+      "category": "risk_guardrail",
+      "title": "Small Account ($400) 0.01 Lot Floor Distortion",
+      "status": "RESOLVED",
+      "resolved_in": "Loop 12D",
+      "evidence": "Exness Standard Cent (0.0001 std lot) for accounts < $1,000 eliminates lot-floor oversizing (24%->0.0%), restores exact 2.25% max risk, and cuts Runner S2.0 DD from 14.99%->11.60% (SF) / 13.54% (NS). Graduate to Pro/Raw at $1,000 equity.",
+      "remaining_live_requirement": "Use Standard Cent if starting live capital < $1,000."
+    },
+    {
+      "id": "ISS-06",
+      "severity": "P1_HIGH",
+      "category": "strategy_edge",
+      "title": "2022-23 Choppy-Gold Cohort Drag & IS DD < 15%",
+      "status": "RESOLVED_WITH_SAFETY_LAYER",
+      "resolved_in": "Loop 12D + Loop 13A",
+      "evidence": "C1_N4c achieves 100.0% profitable 12m cohorts (71/71, worst 12m +5.41% Runner / +5.35% Blend50) and cuts IS DD to 12.02% / 11.67% (IS Calmar 0.45 / 0.37). C2_R2 cuts IS DD to 12.68% / 11.54% and narrows worst 12m cohort from -6.12%->-4.17% (-5.09%->-3.37% Blend50).",
+      "remaining_live_requirement": "Monitor USDJPY_FX1 live performance during shadow burn-in."
+    },
+    {
+      "id": "ISS-07",
+      "severity": "P2_MEDIUM",
+      "category": "production_parity",
+      "title": "Multi-Symbol Live Margin Guard (>= 500%) & Tick/Bar Staleness Watchdog",
+      "status": "RESOLVED_OFFLINE",
+      "resolved_in": "Loop 12A",
+      "evidence": "Verified 3-concurrent-position margin_level >= 500% guard (0 false trips across 320 OOS trades), tick_age <= 120s, bar_age <= 3720s, and broker disconnect watchdog with structured alert hooks.",
+      "remaining_live_requirement": "Wire live webhook alerts & renew Exness c22-demo (~2026-12-23 06:17 ICT)."
+    },
+    {
+      "id": "ISS-08",
+      "severity": "P2_MEDIUM",
+      "category": "execution_stress",
+      "title": "Order Retry Backoff & Missed-Bar Catch-Up Telemetry",
+      "status": "RESOLVED_OFFLINE",
+      "resolved_in": "Loop 12A",
+      "evidence": "Verified exponential backoff (1s/2s/4s/8s/15s, <=30s cap) under 5% synthetic timeout injection (200/200 filled) and +15m / <=0.15R drift catch-up window.",
+      "remaining_live_requirement": "Observe real Exness MT5 order latency during live demo shadow burn-in."
+    }
+  ]
+}
