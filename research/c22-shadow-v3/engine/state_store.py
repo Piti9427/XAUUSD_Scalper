@@ -1,4 +1,5 @@
 """Crash-safe atomic JSON snapshot (tmp + fsync + os.replace) + SQLite WAL trade/event/partial-close ledger (v2)."""
+
 import json
 import os
 import sqlite3
@@ -114,7 +115,12 @@ class EngineState:
 class AtomicStateStore:
     """Persists engine state via atomic JSON snapshot (temp + fsync + replace) and SQLite WAL ledger."""
 
-    def __init__(self, state_dir: Path, state_filename: str = "engine_state.json", db_filename: str = "ledger.db"):
+    def __init__(
+        self,
+        state_dir: Path,
+        state_filename: str = "engine_state.json",
+        db_filename: str = "ledger.db",
+    ):
         self.state_dir = Path(state_dir)
         self.state_dir.mkdir(parents=True, exist_ok=True)
         self.state_path = self.state_dir / state_filename
@@ -273,7 +279,9 @@ class AtomicStateStore:
                 ),
             )
 
-    def record_event(self, ts_ms: int, category: str, symbol: Optional[str], detail: Dict[str, Any]) -> None:
+    def record_event(
+        self, ts_ms: int, category: str, symbol: Optional[str], detail: Dict[str, Any]
+    ) -> None:
         with self._connect() as conn:
             conn.execute(
                 "INSERT INTO events (ts_ms, category, symbol, detail_json) VALUES (?, ?, ?, ?)",

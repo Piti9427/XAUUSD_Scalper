@@ -1,5 +1,6 @@
 """Strictly causal S4_House225 dynamic position sizing engine with Cent-lot granularity
 and optional R2_DD6_REC3 / N4c risk multipliers."""
+
 import math
 from dataclasses import dataclass
 from typing import List, Tuple
@@ -11,8 +12,10 @@ from .config import DAY_MS, S4SizingConfig
 class SizingDecision:
     risk_pct: float
     target_risk_usd: float
-    units: float          # in 0.01 standard lot units (e.g., 15.0 for 0.15 std lot; 0.57 for 0.0057 std lot)
-    lots: float           # standard lots (units * 0.01)
+    units: (
+        float  # in 0.01 standard lot units (e.g., 15.0 for 0.15 std lot; 0.57 for 0.0057 std lot)
+    )
+    lots: float  # standard lots (units * 0.01)
     actual_risk_usd: float
     realized_risk_pct: float
     dd_pct: float
@@ -65,7 +68,9 @@ class S4House225Sizer:
         cushion_pct = 0.0
 
         if dd_pct <= 1e-9:
-            eq_90 = self.get_eq_90d_ago(eq_history, entry_ms, initial_equity, cfg.cushion_lookback_days)
+            eq_90 = self.get_eq_90d_ago(
+                eq_history, entry_ms, initial_equity, cfg.cushion_lookback_days
+            )
             cushion_pct = max(0.0, (settled_equity - eq_90) / eq_90 * 100.0) if eq_90 > 0.0 else 0.0
             rp = min(cfg.cap_risk_pct, cfg.base_risk_pct + cfg.cushion_slope_per_pct * cushion_pct)
         else:
@@ -98,7 +103,9 @@ class S4House225Sizer:
 
         units = float(n_steps) if step == 1.0 else round(n_steps * step, 6)
         actual_risk_usd = units * r_usd_001
-        realized_risk_pct = (actual_risk_usd / settled_equity * 100.0) if settled_equity > 0.0 else 0.0
+        realized_risk_pct = (
+            (actual_risk_usd / settled_equity * 100.0) if settled_equity > 0.0 else 0.0
+        )
 
         return SizingDecision(
             risk_pct=rp_eff,

@@ -1,6 +1,7 @@
 """Chronological bar-by-bar Shadow-Parity Engine v3 with Broker Profiles, Holiday-Aware Pre-Close,
 Modular Toggleable Guardrail Plugins (R2_DD6_REC3, N4c, G3_DERISK_50, RR1_WIN365, MTD_SOFT20),
 Loop 15-17 champion controls, and Crash-Safe Atomic Persistence."""
+
 from collections import deque
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -49,7 +50,9 @@ class ShadowParityEngine:
         self.store = store
         self.alerts = alerts or AlertDispatcher()
         self.guards = MultiSymbolRiskGuards(profile.guards, alerts=self.alerts)
-        self.retry_executor = retry_executor or OrderRetryAndCatchupExecutor(profile.guards, alerts=self.alerts)
+        self.retry_executor = retry_executor or OrderRetryAndCatchupExecutor(
+            profile.guards, alerts=self.alerts
+        )
         self.sizer = S4House225Sizer(profile.sizing)
         self.quote_logger = QuoteDeltaLogger(specs=profile.broker.specs)
 
@@ -67,9 +70,13 @@ class ShadowParityEngine:
         loaded = store.load() if resume else None
         if loaded is not None:
             if loaded.profile_id != profile.profile_id:
-                raise ValueError(f"State profile mismatch: {loaded.profile_id} != {profile.profile_id}")
+                raise ValueError(
+                    f"State profile mismatch: {loaded.profile_id} != {profile.profile_id}"
+                )
             self.state = loaded
-            self.state.telemetry["crash_recoveries"] = self.state.telemetry.get("crash_recoveries", 0) + 1
+            self.state.telemetry["crash_recoveries"] = (
+                self.state.telemetry.get("crash_recoveries", 0) + 1
+            )
             self.store.record_event(
                 self.state.last_processed_ms,
                 "CRASH_RECOVERY",
@@ -102,7 +109,9 @@ class ShadowParityEngine:
         if not self.state.rr1_window:
             self.state.rr1_window = [[int(self.state.start_ms), float(self.state.initial_equity)]]
         if int(self.state.mtd_ym) <= 0:
-            self.state.mtd_ym = MTDSoftTrimPlugin.utc_ym(int(self.state.start_ms) if self.state.start_ms else 0)
+            self.state.mtd_ym = MTDSoftTrimPlugin.utc_ym(
+                int(self.state.start_ms) if self.state.start_ms else 0
+            )
             self.state.mtd_start_eq = float(self.state.initial_equity)
         self._rr1_dq = deque((int(x[0]), float(x[1])) for x in self.state.rr1_window)
 
@@ -123,10 +132,14 @@ class ShadowParityEngine:
         new_th, ev = self.rr1_plugin.update_state(self.state.rr1_throttled, wdd_pct)
         self.state.rr1_throttled = new_th
         if ev == "RR1_THROTTLE_ENGAGED":
-            self.state.telemetry["rr1_throttle_entries"] = self.state.telemetry.get("rr1_throttle_entries", 0) + 1
+            self.state.telemetry["rr1_throttle_entries"] = (
+                self.state.telemetry.get("rr1_throttle_entries", 0) + 1
+            )
             self.store.record_event(ts_ms, ev, symbol, {"wdd_pct": round(wdd_pct, 4)})
         elif ev == "RR1_THROTTLE_REARMED":
-            self.state.telemetry["rr1_throttle_recoveries"] = self.state.telemetry.get("rr1_throttle_recoveries", 0) + 1
+            self.state.telemetry["rr1_throttle_recoveries"] = (
+                self.state.telemetry.get("rr1_throttle_recoveries", 0) + 1
+            )
             self.store.record_event(ts_ms, ev, symbol, {"wdd_pct": round(wdd_pct, 4)})
 
     def _record_partial_closes_for_pos(self, pos: Dict[str, Any], up_to_ms: int) -> None:
@@ -161,9 +174,13 @@ class ShadowParityEngine:
             }
             self.state.partial_close_ledger.append(entry)
             self._recorded_pc_ids.add(pc_id)
-            self.state.telemetry["g3_partial_closes"] = self.state.telemetry.get("g3_partial_closes", 0) + 1
+            self.state.telemetry["g3_partial_closes"] = (
+                self.state.telemetry.get("g3_partial_closes", 0) + 1
+            )
             if entry["event_type"] != "REGULAR_FRIDAY":
-                self.state.telemetry["g3_holiday_precloses"] = self.state.telemetry.get("g3_holiday_precloses", 0) + 1
+                self.state.telemetry["g3_holiday_precloses"] = (
+                    self.state.telemetry.get("g3_holiday_precloses", 0) + 1
+                )
             self.store.record_partial_close(entry, self.profile.profile_id)
 
     def _settle_until(self, now_ms: int) -> int:
@@ -179,7 +196,9 @@ class ShadowParityEngine:
         if not closing:
             return 0
 
-        self.state.open_positions = [p for p in self.state.open_positions if int(p["exit_ms"]) > now_ms]
+        self.state.open_positions = [
+            p for p in self.state.open_positions if int(p["exit_ms"]) > now_ms
+        ]
         closing.sort(key=lambda p: (int(p["exit_ms"]), SLEEVE_PRIORITY.get(p["sleeve"], 9)))
 
         for pos in closing:
@@ -217,15 +236,21 @@ class ShadowParityEngine:
                 new_th, ev = self.r2_plugin.update_state(self.state.r2_throttled, dd_pct)
                 self.state.r2_throttled = new_th
                 if ev == "R2_THROTTLE_ENGAGED":
-                    self.state.telemetry["r2_throttle_entries"] = self.state.telemetry.get("r2_throttle_entries", 0) + 1
+                    self.state.telemetry["r2_throttle_entries"] = (
+                        self.state.telemetry.get("r2_throttle_entries", 0) + 1
+                    )
                     self.store.record_event(ex_ms, ev, pos["symbol"], {"dd_pct": round(dd_pct, 4)})
                 elif ev == "R2_THROTTLE_REARMED":
-                    self.state.telemetry["r2_throttle_recoveries"] = self.state.telemetry.get("r2_throttle_recoveries", 0) + 1
+                    self.state.telemetry["r2_throttle_recoveries"] = (
+                        self.state.telemetry.get("r2_throttle_recoveries", 0) + 1
+                    )
                     self.store.record_event(ex_ms, ev, pos["symbol"], {"dd_pct": round(dd_pct, 4)})
 
             if self.rr1_plugin.enabled:
                 self.rr1_plugin.push_win(self._rr1_dq, ex_ms, self.state.settled_equity)
-                wdd_pct = self.rr1_plugin.window_dd_pct(self._rr1_dq, ex_ms, self.state.settled_equity)
+                wdd_pct = self.rr1_plugin.window_dd_pct(
+                    self._rr1_dq, ex_ms, self.state.settled_equity
+                )
                 self._apply_rr1_transition(ex_ms, pos["symbol"], wdd_pct)
                 self._sync_rr1_window()
 
@@ -272,10 +297,19 @@ class ShadowParityEngine:
         if sig.sleeve == "XAU":
             dt = datetime.fromtimestamp(sig.entry_ms / 1000.0, tz=timezone.utc)
             if not xau_entry_allowed(self.profile.xau_filter, sig.direction, dt.weekday(), dt.hour):
-                self.state.telemetry["xau_filter_blocks"] = self.state.telemetry.get("xau_filter_blocks", 0) + 1
+                self.state.telemetry["xau_filter_blocks"] = (
+                    self.state.telemetry.get("xau_filter_blocks", 0) + 1
+                )
                 self.store.record_event(
-                    sig.entry_ms, "XAU_FILTER_SKIP", sig.symbol,
-                    {"xau_filter": self.profile.xau_filter, "direction": sig.direction, "dow": dt.weekday(), "hour": dt.hour},
+                    sig.entry_ms,
+                    "XAU_FILTER_SKIP",
+                    sig.symbol,
+                    {
+                        "xau_filter": self.profile.xau_filter,
+                        "direction": sig.direction,
+                        "dow": dt.weekday(),
+                        "hour": dt.hour,
+                    },
                 )
                 self._mark_processed(sig_key, sig.entry_ms, checkpoint=checkpoint)
                 return False, "XAU_FILTER_SKIP"
@@ -291,7 +325,9 @@ class ShadowParityEngine:
             return False, g_roll.reason_code
 
         # 3. Daily (-2R) & Weekly (-3R) loss halts
-        g_dw = self.guards.check_daily_weekly_halts(sig.entry_ms, self.state.daily_r, self.state.weekly_r)
+        g_dw = self.guards.check_daily_weekly_halts(
+            sig.entry_ms, self.state.daily_r, self.state.weekly_r
+        )
         if not g_dw.allowed:
             if g_dw.reason_code == "DAILY_LOSS_HALT":
                 self.state.telemetry["daily_halt_blocks"] += 1
@@ -319,7 +355,9 @@ class ShadowParityEngine:
 
         # 5. Live Spread Guard (spread / sl_dist <= 0.08)
         if self.enable_spread_guard:
-            g_sp = self.guards.check_live_spread(sig.entry_ms, sig.symbol, sig.live_spread, sig.sl_dist)
+            g_sp = self.guards.check_live_spread(
+                sig.entry_ms, sig.symbol, sig.live_spread, sig.sl_dist
+            )
             if not g_sp.allowed:
                 self.state.telemetry["spread_guard_blocks"] += 1
                 self.store.record_event(sig.entry_ms, g_sp.reason_code, sig.symbol, g_sp.detail)
@@ -340,16 +378,24 @@ class ShadowParityEngine:
             )
             if not g_n4c.allowed:
                 if g_n4c.reason_code == "N4C_MACRO_BLACKOUT":
-                    self.state.telemetry["n4c_macro_blocks"] = self.state.telemetry.get("n4c_macro_blocks", 0) + 1
+                    self.state.telemetry["n4c_macro_blocks"] = (
+                        self.state.telemetry.get("n4c_macro_blocks", 0) + 1
+                    )
                 elif g_n4c.reason_code == "N4C_SPIKE_BLOCK":
-                    self.state.telemetry["n4c_spike_blocks"] = self.state.telemetry.get("n4c_spike_blocks", 0) + 1
+                    self.state.telemetry["n4c_spike_blocks"] = (
+                        self.state.telemetry.get("n4c_spike_blocks", 0) + 1
+                    )
                 else:
-                    self.state.telemetry["n4c_spread_blocks"] = self.state.telemetry.get("n4c_spread_blocks", 0) + 1
+                    self.state.telemetry["n4c_spread_blocks"] = (
+                        self.state.telemetry.get("n4c_spread_blocks", 0) + 1
+                    )
                 self.store.record_event(sig.entry_ms, g_n4c.reason_code, sig.symbol, g_n4c.detail)
                 self._mark_processed(sig_key, sig.entry_ms, checkpoint=checkpoint)
                 return False, g_n4c.reason_code
             if n4c_risk_mult < 1.0:
-                self.state.telemetry["n4c_trim_trades"] = self.state.telemetry.get("n4c_trim_trades", 0) + 1
+                self.state.telemetry["n4c_trim_trades"] = (
+                    self.state.telemetry.get("n4c_trim_trades", 0) + 1
+                )
 
         if sig.r_usd_001 <= 1e-9 or self.state.settled_equity <= 0.0:
             self._mark_processed(sig_key, sig.entry_ms, checkpoint=checkpoint)
@@ -357,7 +403,9 @@ class ShadowParityEngine:
 
         # 5c. RR1_WIN365 re-eval on entry (window peak may expire without a new settlement)
         if self.rr1_plugin.enabled:
-            wdd_pct = self.rr1_plugin.window_dd_pct(self._rr1_dq, sig.entry_ms, self.state.settled_equity)
+            wdd_pct = self.rr1_plugin.window_dd_pct(
+                self._rr1_dq, sig.entry_ms, self.state.settled_equity
+            )
             self._apply_rr1_transition(sig.entry_ms, sig.symbol, wdd_pct)
             self._sync_rr1_window()
 
@@ -370,7 +418,9 @@ class ShadowParityEngine:
             self.state.mtd_ym = new_ym
             self.state.mtd_start_eq = new_mstart
             if trimmed:
-                self.state.telemetry["mtd_soft_trim_trades"] = self.state.telemetry.get("mtd_soft_trim_trades", 0) + 1
+                self.state.telemetry["mtd_soft_trim_trades"] = (
+                    self.state.telemetry.get("mtd_soft_trim_trades", 0) + 1
+                )
 
         # 6. Strictly causal S4_House225 sizing (Cent-lot + R2/RR1 throttle + N4c/MTD/weight)
         eq_hist_tuples = [(int(x[0]), float(x[1])) for x in self.state.eq_history]
@@ -380,7 +430,9 @@ class ShadowParityEngine:
         extra_mult = float(n4c_risk_mult) * float(sleeve_w) * float(mtd_mult)
         if rr1_active:
             extra_mult *= float(self.profile.plugins.rr1_risk_scale)
-            self.state.telemetry["rr1_throttled_trades"] = self.state.telemetry.get("rr1_throttled_trades", 0) + 1
+            self.state.telemetry["rr1_throttled_trades"] = (
+                self.state.telemetry.get("rr1_throttled_trades", 0) + 1
+            )
         sz = self.sizer.compute(
             settled_equity=self.state.settled_equity,
             hwm_equity=self.state.hwm_equity,
@@ -393,10 +445,14 @@ class ShadowParityEngine:
             extra_risk_mult=extra_mult,
         )
         if r2_active:
-            self.state.telemetry["r2_throttled_trades"] = self.state.telemetry.get("r2_throttled_trades", 0) + 1
+            self.state.telemetry["r2_throttled_trades"] = (
+                self.state.telemetry.get("r2_throttled_trades", 0) + 1
+            )
 
         # 7. Multi-symbol Margin Guard (margin_level >= 500%) (ISS-07)
-        proposed_margin = self.guards.estimate_required_margin_usd(sig.symbol, sz.units, sig.entry_px)
+        proposed_margin = self.guards.estimate_required_margin_usd(
+            sig.symbol, sz.units, sig.entry_px
+        )
         if self.enable_margin_guard:
             g_mrg = self.guards.check_margin_level(
                 ts_ms=sig.entry_ms,
@@ -518,8 +574,12 @@ class ShadowParityEngine:
                 "settled_equity_usd": summary["end_eq"],
                 "hwm_equity_usd": summary["hwm_eq"],
                 "current_dd_pct": round(
-                    (self.state.hwm_equity - self.state.settled_equity) / self.state.hwm_equity * 100.0
-                    if self.state.hwm_equity > 0 else 0.0, 4
+                    (self.state.hwm_equity - self.state.settled_equity)
+                    / self.state.hwm_equity
+                    * 100.0
+                    if self.state.hwm_equity > 0
+                    else 0.0,
+                    4,
                 ),
                 "r2_throttled": self.state.r2_throttled,
                 "rr1_throttled": self.state.rr1_throttled,

@@ -8,6 +8,7 @@ Handles:
 - US Thanksgiving / Black Friday (day after 4th Thursday of November: early close)
 - US DST transitions (2nd Sunday of March to 1st Sunday of November: NY 17:00 = 21:00 UTC vs 22:00 UTC)
 """
+
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
@@ -17,6 +18,7 @@ from typing import Dict, Optional, Tuple
 @dataclass(frozen=True)
 class PreCloseEvent:
     """Describes a causal pre-close trigger window on a given UTC trading day."""
+
     trigger_date: date
     start_hour_utc: int
     end_hour_utc: int  # exclusive
@@ -37,10 +39,10 @@ def easter_sunday(year: int) -> date:
     h = (19 * a + b - d - g + 15) % 30
     i = c // 4
     k = c % 4
-    l = (32 + 2 * e + 2 * i - h - k) % 7
-    m = (a + 11 * h + 22 * l) // 451
-    month = (h + l - 7 * m + 114) // 31
-    day = ((h + l - 7 * m + 114) % 31) + 1
+    ell = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * ell) // 451
+    month = (h + ell - 7 * m + 114) // 31
+    day = ((h + ell - 7 * m + 114) % 31) + 1
     return date(year, month, day)
 
 
@@ -58,7 +60,7 @@ def _nth_weekday_of_month(year: int, month: int, weekday: int, n: int) -> date:
 def us_dst_bounds(year: int) -> Tuple[date, date]:
     """US Daylight Saving Time bounds (2007+): 2nd Sunday of March to 1st Sunday of November."""
     start = _nth_weekday_of_month(year, 3, 6, 2)  # 2nd Sunday in March
-    end = _nth_weekday_of_month(year, 11, 6, 1)   # 1st Sunday in November
+    end = _nth_weekday_of_month(year, 11, 6, 1)  # 1st Sunday in November
     return start, end
 
 
@@ -106,7 +108,9 @@ def get_year_market_holidays(year: int) -> Dict[date, Tuple[str, str]]:
     return hols
 
 
-def get_preclose_event(d: date, default_friday_hour_utc: int = 19, holiday_aware: bool = True) -> Optional[PreCloseEvent]:
+def get_preclose_event(
+    d: date, default_friday_hour_utc: int = 19, holiday_aware: bool = True
+) -> Optional[PreCloseEvent]:
     """Return PreCloseEvent if UTC date `d` requires a weekend/holiday pre-close action, else None.
 
     Deterministic rules (strictly causal — depends only on calendar date):
@@ -193,7 +197,9 @@ def check_preclose_trigger_ms(
 ) -> Optional[PreCloseEvent]:
     """Check if a UTC millisecond timestamp falls inside a pre-close trigger window."""
     dt = datetime.fromtimestamp(ts_ms / 1000.0, tz=timezone.utc)
-    ev = get_preclose_event(dt.date(), default_friday_hour_utc=default_friday_hour_utc, holiday_aware=holiday_aware)
+    ev = get_preclose_event(
+        dt.date(), default_friday_hour_utc=default_friday_hour_utc, holiday_aware=holiday_aware
+    )
     if ev is None:
         return None
     if ev.start_hour_utc <= dt.hour < ev.end_hour_utc:

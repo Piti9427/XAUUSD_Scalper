@@ -1,5 +1,6 @@
 """Frozen champion specifications, Broker Account Profiles (ISS-04/ISS-05),
 modular guardrail plugin flags, and operational guard thresholds for Shadow Parity Engine v3."""
+
 from dataclasses import dataclass, field, replace
 from typing import Dict, Optional, Tuple
 
@@ -85,6 +86,7 @@ class SymbolSpec:
 @dataclass(frozen=True)
 class BrokerAccountProfile:
     """First-class broker account profile (ISS-04 & ISS-05)."""
+
     broker_id: str
     swap_mode: str  # "NORMAL_SWAP" | "SWAP_FREE" | "FROZEN_L6"
     comm_001: float  # Round-trip USD commission per 0.01 standard lot
@@ -205,7 +207,9 @@ VALID_BROKERS = ("FROZEN_PARITY", "STD_WIDE", "STD_BASE", "EXNESS_PRO", "EXNESS_
 VALID_SWAP_MODES = ("NORMAL_SWAP", "SWAP_FREE")
 
 
-def get_broker_profile(broker_id: str = "FROZEN_PARITY", swap_mode: str = "NORMAL_SWAP") -> BrokerAccountProfile:
+def get_broker_profile(
+    broker_id: str = "FROZEN_PARITY", swap_mode: str = "NORMAL_SWAP"
+) -> BrokerAccountProfile:
     """Construct a first-class BrokerAccountProfile for any supported Exness tier & swap mode."""
     bid = broker_id.upper()
     sm = swap_mode.upper()
@@ -269,8 +273,8 @@ class S4SizingConfig:
     cushion_slope_per_pct: float = 0.05
     lot_min: float = 0.01
     lot_max: float = 20.00
-    units_min: int = 1      # in units of 0.01 std lot (scaled by lot_step_units)
-    units_max: int = 2000   # 20.00 std lots
+    units_min: int = 1  # in units of 0.01 std lot (scaled by lot_step_units)
+    units_max: int = 2000  # 20.00 std lots
     lot_step_units: float = 1.0  # 1.0 = 0.01 std lot; 0.01 = 0.0001 std lot (EXNESS_CENT)
     risk_scale: float = 1.0
 
@@ -295,6 +299,7 @@ class GuardrailPluginConfig:
     """Modular, toggleable v2 guardrail plugins.
     ALL defaults are False to guarantee bit-for-bit frozen champion parity.
     """
+
     # Loop 12D R2_DD6_REC3: halve risk when DD > 6%, re-arm when DD recovers <= 3%
     enable_r2_dd_throttle: bool = False
     r2_dd_trigger_pct: float = 6.0
@@ -348,7 +353,9 @@ class ChampionProfile:
     sizing: S4SizingConfig = field(default_factory=S4SizingConfig)
     guards: GuardConfig = field(default_factory=GuardConfig)
     plugins: GuardrailPluginConfig = field(default_factory=GuardrailPluginConfig)
-    broker: BrokerAccountProfile = field(default_factory=lambda: get_broker_profile("FROZEN_PARITY"))
+    broker: BrokerAccountProfile = field(
+        default_factory=lambda: get_broker_profile("FROZEN_PARITY")
+    )
     xau_filter: str = XAU_FILTER_X3_W1_FRI15
     sleeve_weights: Dict[str, float] = field(default_factory=lambda: dict(WEIGHT_W0_EQ))
     global_scale: float = 1.0
@@ -367,7 +374,9 @@ HIGHWR_EXITS = {
 }
 
 
-def _default_sizing(broker: BrokerAccountProfile, global_scale: float = 1.0, base_risk_pct: float = 1.50) -> S4SizingConfig:
+def _default_sizing(
+    broker: BrokerAccountProfile, global_scale: float = 1.0, base_risk_pct: float = 1.50
+) -> S4SizingConfig:
     return scaled_s4_sizing(
         global_scale=global_scale,
         base_risk_pct=base_risk_pct,
@@ -451,13 +460,17 @@ def build_champion_profile(
 
     if canon == "X1_W1_g85_RR52_MTD20":
         g = 0.85 if global_scale is None else float(global_scale)
-        plg = plugins if plugins is not None else GuardrailPluginConfig(
-            enable_rr1_win365=True,
-            rr1_dd_trigger_pct=5.0,
-            rr1_dd_recover_pct=2.0,
-            enable_mtd_soft_trim=True,
-            mtd_trigger_pct=2.0,
-            mtd_risk_mult=0.50,
+        plg = (
+            plugins
+            if plugins is not None
+            else GuardrailPluginConfig(
+                enable_rr1_win365=True,
+                rr1_dd_trigger_pct=5.0,
+                rr1_dd_recover_pct=2.0,
+                enable_mtd_soft_trim=True,
+                mtd_trigger_pct=2.0,
+                mtd_risk_mult=0.50,
+            )
         )
         return ChampionProfile(
             profile_id=canon,
@@ -476,10 +489,14 @@ def build_champion_profile(
         )
     if canon == "X1_RR1_WK20_W1_MOD":
         g = 1.0 if global_scale is None else float(global_scale)
-        plg = plugins if plugins is not None else GuardrailPluginConfig(
-            enable_rr1_win365=True,
-            rr1_dd_trigger_pct=6.0,
-            rr1_dd_recover_pct=3.0,
+        plg = (
+            plugins
+            if plugins is not None
+            else GuardrailPluginConfig(
+                enable_rr1_win365=True,
+                rr1_dd_trigger_pct=6.0,
+                rr1_dd_recover_pct=3.0,
+            )
         )
         return ChampionProfile(
             profile_id=canon,
@@ -498,10 +515,14 @@ def build_champion_profile(
         )
     if canon == "X0_RR1_WK20_W0_EQ":
         g = 1.0 if global_scale is None else float(global_scale)
-        plg = plugins if plugins is not None else GuardrailPluginConfig(
-            enable_rr1_win365=True,
-            rr1_dd_trigger_pct=6.0,
-            rr1_dd_recover_pct=3.0,
+        plg = (
+            plugins
+            if plugins is not None
+            else GuardrailPluginConfig(
+                enable_rr1_win365=True,
+                rr1_dd_trigger_pct=6.0,
+                rr1_dd_recover_pct=3.0,
+            )
         )
         return ChampionProfile(
             profile_id=canon,
@@ -522,11 +543,15 @@ def build_champion_profile(
     # Tier 4: X0 + N4c + RR1P (4*base / 2*base at S4_225 -> 9%/4.5%) + WK20 + W1_MOD
     g = 1.0 if global_scale is None else float(global_scale)
     base_r = 2.25
-    plg = plugins if plugins is not None else GuardrailPluginConfig(
-        enable_n4c_news_spike_guard=True,
-        enable_rr1_win365=True,
-        rr1_dd_trigger_pct=4.0 * base_r,
-        rr1_dd_recover_pct=2.0 * base_r,
+    plg = (
+        plugins
+        if plugins is not None
+        else GuardrailPluginConfig(
+            enable_n4c_news_spike_guard=True,
+            enable_rr1_win365=True,
+            rr1_dd_trigger_pct=4.0 * base_r,
+            rr1_dd_recover_pct=2.0 * base_r,
+        )
     )
     return ChampionProfile(
         profile_id=canon,
@@ -555,7 +580,8 @@ def merge_plugin_overrides(
     return replace(
         base,
         enable_r2_dd_throttle=base.enable_r2_dd_throttle or extra.enable_r2_dd_throttle,
-        enable_n4c_news_spike_guard=base.enable_n4c_news_spike_guard or extra.enable_n4c_news_spike_guard,
+        enable_n4c_news_spike_guard=base.enable_n4c_news_spike_guard
+        or extra.enable_n4c_news_spike_guard,
         enable_g3_weekend_derisk=base.enable_g3_weekend_derisk or extra.enable_g3_weekend_derisk,
         enable_rr1_win365=base.enable_rr1_win365 or extra.enable_rr1_win365,
         enable_mtd_soft_trim=base.enable_mtd_soft_trim or extra.enable_mtd_soft_trim,

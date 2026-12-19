@@ -1,10 +1,22 @@
 """Unified multi-symbol pre-trade risk guards, staleness watchdog, and retry/catch-up executor (ISS-07, ISS-08)."""
-from collections import deque
+
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable, Deque, Dict, List, Optional, Tuple
 
-from .config import DAY_MS, EXNESS_SPECS, GuardConfig, HOUR_MS, MINUTE_MS
+import numpy as np
+import pandas as pd
+
+from .calendar import PreCloseEvent, check_preclose_trigger_ms
+from .config import (
+    DAY_MS,
+    EXNESS_SPECS,
+    GuardConfig,
+    GuardrailPluginConfig,
+    HOUR_MS,
+    MINUTE_MS,
+)
 
 
 def utc_day_key(ts_ms: int) -> str:
@@ -76,7 +88,9 @@ class MultiSymbolRiskGuards:
         self.alerts = alerts or AlertDispatcher()
 
     @staticmethod
-    def estimate_required_margin_usd(symbol: str, units: float, price: float, leverage: Optional[float] = None) -> float:
+    def estimate_required_margin_usd(
+        symbol: str, units: float, price: float, leverage: Optional[float] = None
+    ) -> float:
         """Compute Exness Standard USD margin for units x 0.01 lot on XAUUSD, EURUSD, or USDJPY."""
         spec = EXNESS_SPECS[symbol]
         lots = units * 0.01
@@ -103,7 +117,9 @@ class MultiSymbolRiskGuards:
         dr = float(daily_r.get(dk, 0.0))
         if dr <= -abs(self.cfg.daily_loss_cap_r):
             self.alerts.emit(
-                ts_ms, "WARN", "DAILY_LOSS_HALT",
+                ts_ms,
+                "WARN",
+                "DAILY_LOSS_HALT",
                 f"Daily loss cap hit ({dr:.3f}R <= -{self.cfg.daily_loss_cap_r}R)",
                 metadata={"day_key": dk, "daily_r": dr},
             )
@@ -113,7 +129,9 @@ class MultiSymbolRiskGuards:
         wr = float(weekly_r.get(wk, 0.0))
         if wr <= -abs(self.cfg.weekly_loss_cap_r):
             self.alerts.emit(
-                ts_ms, "WARN", "WEEKLY_LOSS_HALT",
+                ts_ms,
+                "WARN",
+                "WEEKLY_LOSS_HALT",
                 f"Weekly loss cap hit ({wr:.3f}R <= -{self.cfg.weekly_loss_cap_r}R)",
                 metadata={"week_key": wk, "weekly_r": wr},
             )
@@ -121,19 +139,26 @@ class MultiSymbolRiskGuards:
 
         return GuardCheckResult(True, "OK", {"daily_r": dr, "weekly_r": wr})
 
-    def check_live_spread(self, ts_ms: int, symbol: str, live_spread: float, sl_dist: float) -> GuardCheckResult:
+    def check_live_spread(
+        self, ts_ms: int, symbol: str, live_spread: float, sl_dist: float
+    ) -> GuardCheckResult:
         if sl_dist <= 1e-12:
-            return GuardCheckResult(False, "INVALID_SL_DIST", {"symbol": symbol, "sl_dist": sl_dist})
+            return GuardCheckResult(
+                False, "INVALID_SL_DIST", {"symbol": symbol, "sl_dist": sl_dist}
+            )
         ratio = float(live_spread) / float(sl_dist)
         if ratio > self.cfg.max_spread_to_sl_ratio:
             self.alerts.emit(
-                ts_ms, "WARN", "SPREAD_GUARD_TRIP",
+                ts_ms,
+                "WARN",
+                "SPREAD_GUARD_TRIP",
                 f"{symbol} spread/SL={ratio:.4f} > {self.cfg.max_spread_to_sl_ratio:.2f}",
                 symbol=symbol,
                 metadata={"spread": live_spread, "sl_dist": sl_dist, "ratio": ratio},
             )
             return GuardCheckResult(
-                False, "SPREAD_GUARD_TRIP",
+                False,
+                "SPREAD_GUARD_TRIP",
                 {"symbol": symbol, "spread": live_spread, "sl_dist": sl_dist, "ratio": ratio},
             )
         return GuardCheckResult(True, "OK", {"ratio": ratio})
@@ -154,12 +179,16 @@ class MultiSymbolRiskGuards:
         )
         total_margin = existing_margin + proposed_margin
         if total_margin <= 1e-12:
-            return GuardCheckResult(True, "OK", {"margin_level_pct": 99999.0, "total_margin_usd": 0.0})
+            return GuardCheckResult(
+                True, "OK", {"margin_level_pct": 99999.0, "total_margin_usd": 0.0}
+            )
 
         margin_level_pct = (float(equity_usd) / total_margin) * 100.0
         if margin_level_pct < self.cfg.min_margin_level_pct:
             self.alerts.emit(
-                ts_ms, "CRITICAL", "MARGIN_GUARD_TRIP",
+                ts_ms,
+                "CRITICAL",
+                "MARGIN_GUARD_TRIP",
                 f"{proposed_symbol} projected margin level {margin_level_pct:.1f}% < {self.cfg.min_margin_level_pct:.1f}%",
                 symbol=proposed_symbol,
                 metadata={
@@ -171,7 +200,8 @@ class MultiSymbolRiskGuards:
                 },
             )
             return GuardCheckResult(
-                False, "MARGIN_GUARD_TRIP",
+                False,
+                "MARGIN_GUARD_TRIP",
                 {
                     "equity_usd": equity_usd,
                     "total_margin_usd": total_margin,
@@ -180,8 +210,13 @@ class MultiSymbolRiskGuards:
                 },
             )
         return GuardCheckResult(
-            True, "OK",
-            {"margin_level_pct": margin_level_pct, "total_margin_usd": total_margin, "proposed_margin_usd": proposed_margin},
+            True,
+            "OK",
+            {
+                "margin_level_pct": margin_level_pct,
+                "total_margin_usd": total_margin,
+                "proposed_margin_usd": proposed_margin,
+            },
         )
 
     def check_feed_staleness(
@@ -194,7 +229,9 @@ class MultiSymbolRiskGuards:
     ) -> GuardCheckResult:
         if not broker_connected:
             self.alerts.emit(
-                now_ms, "CRITICAL", "BROKER_DISCONNECTED",
+                now_ms,
+                "CRITICAL",
+                "BROKER_DISCONNECTED",
                 f"Broker disconnected while evaluating {symbol}",
                 symbol=symbol,
             )
@@ -202,7 +239,9 @@ class MultiSymbolRiskGuards:
 
         if last_tick_ms is None:
             self.alerts.emit(
-                now_ms, "CRITICAL", "STALE_TICK_MISSING",
+                now_ms,
+                "CRITICAL",
+                "STALE_TICK_MISSING",
                 f"No tick timestamp available for {symbol}",
                 symbol=symbol,
             )
@@ -211,23 +250,31 @@ class MultiSymbolRiskGuards:
         tick_age_sec = (now_ms - int(last_tick_ms)) / 1000.0
         if tick_age_sec > self.cfg.max_tick_age_sec or tick_age_sec < -5.0:
             self.alerts.emit(
-                now_ms, "CRITICAL", "STALE_TICK_FEED",
+                now_ms,
+                "CRITICAL",
+                "STALE_TICK_FEED",
                 f"{symbol} tick age {tick_age_sec:.1f}s > {self.cfg.max_tick_age_sec:.1f}s",
                 symbol=symbol,
                 metadata={"tick_age_sec": tick_age_sec},
             )
-            return GuardCheckResult(False, "STALE_TICK_FEED", {"symbol": symbol, "tick_age_sec": tick_age_sec})
+            return GuardCheckResult(
+                False, "STALE_TICK_FEED", {"symbol": symbol, "tick_age_sec": tick_age_sec}
+            )
 
         if last_bar_ms is not None:
             bar_age_sec = (now_ms - int(last_bar_ms)) / 1000.0
             if bar_age_sec > self.cfg.max_bar_age_sec:
                 self.alerts.emit(
-                    now_ms, "WARN", "STALE_BAR_FEED",
+                    now_ms,
+                    "WARN",
+                    "STALE_BAR_FEED",
                     f"{symbol} bar age {bar_age_sec:.1f}s > {self.cfg.max_bar_age_sec:.1f}s",
                     symbol=symbol,
                     metadata={"bar_age_sec": bar_age_sec},
                 )
-                return GuardCheckResult(False, "STALE_BAR_FEED", {"symbol": symbol, "bar_age_sec": bar_age_sec})
+                return GuardCheckResult(
+                    False, "STALE_BAR_FEED", {"symbol": symbol, "bar_age_sec": bar_age_sec}
+                )
 
         return GuardCheckResult(True, "OK", {"tick_age_sec": tick_age_sec})
 
@@ -272,31 +319,47 @@ class OrderRetryAndCatchupExecutor:
 
         if delay_min > self.cfg.catchup_max_delay_min:
             self.alerts.emit(
-                now_ms, "WARN", "CATCHUP_SKIP_DELAY",
+                now_ms,
+                "WARN",
+                "CATCHUP_SKIP_DELAY",
                 f"{symbol} missed-bar delay {delay_min:.1f}m > {self.cfg.catchup_max_delay_min:.1f}m",
                 symbol=symbol,
                 metadata={"delay_min": delay_min, "drift_r": drift_r},
             )
             return RetryCatchupResult(
-                filled=False, status="SKIPPED_CATCHUP_DELAY",
-                attempts=0, total_backoff_sec=0.0, delay_min=delay_min, drift_r=drift_r,
+                filled=False,
+                status="SKIPPED_CATCHUP_DELAY",
+                attempts=0,
+                total_backoff_sec=0.0,
+                delay_min=delay_min,
+                drift_r=drift_r,
             )
 
         if drift_r > self.cfg.catchup_max_drift_r:
             self.alerts.emit(
-                now_ms, "WARN", "CATCHUP_SKIP_DRIFT",
+                now_ms,
+                "WARN",
+                "CATCHUP_SKIP_DRIFT",
                 f"{symbol} catch-up drift {drift_r:.3f}R > {self.cfg.catchup_max_drift_r:.2f}R",
                 symbol=symbol,
                 metadata={"delay_min": delay_min, "drift_r": drift_r},
             )
             return RetryCatchupResult(
-                filled=False, status="SKIPPED_CATCHUP_DRIFT",
-                attempts=0, total_backoff_sec=0.0, delay_min=delay_min, drift_r=drift_r,
+                filled=False,
+                status="SKIPPED_CATCHUP_DRIFT",
+                attempts=0,
+                total_backoff_sec=0.0,
+                delay_min=delay_min,
+                drift_r=drift_r,
             )
 
         return RetryCatchupResult(
-            filled=True, status="FILLED_CATCHUP",
-            attempts=1, total_backoff_sec=0.0, delay_min=delay_min, drift_r=drift_r,
+            filled=True,
+            status="FILLED_CATCHUP",
+            attempts=1,
+            total_backoff_sec=0.0,
+            delay_min=delay_min,
+            drift_r=drift_r,
             fill_price=current_px,
         )
 
@@ -318,7 +381,9 @@ class OrderRetryAndCatchupExecutor:
                 status = "FILLED_PRIMARY" if attempt == 1 else "FILLED_AFTER_RETRY"
                 if attempt > 1:
                     self.alerts.emit(
-                        ts_ms, "INFO", "ORDER_RETRY_RECOVERED",
+                        ts_ms,
+                        "INFO",
+                        "ORDER_RETRY_RECOVERED",
                         f"{symbol} order filled on retry attempt {attempt} (backoff {total_backoff:.1f}s)",
                         symbol=symbol,
                         metadata={"attempts": attempt, "total_backoff_sec": total_backoff},
@@ -344,10 +409,16 @@ class OrderRetryAndCatchupExecutor:
                     break
 
         self.alerts.emit(
-            ts_ms, "ERROR", "ORDER_RETRY_EXHAUSTED",
+            ts_ms,
+            "ERROR",
+            "ORDER_RETRY_EXHAUSTED",
             f"{symbol} order failed after {max_attempts} attempts ({total_backoff:.1f}s): {last_err}",
             symbol=symbol,
-            metadata={"attempts": max_attempts, "total_backoff_sec": total_backoff, "error": last_err},
+            metadata={
+                "attempts": max_attempts,
+                "total_backoff_sec": total_backoff,
+                "error": last_err,
+            },
         )
         return RetryCatchupResult(
             filled=False,
@@ -363,18 +434,12 @@ class OrderRetryAndCatchupExecutor:
 # ============================================================================
 # Loop 13B v2 Modular Toggleable Guardrail Plugins (default OFF)
 # ============================================================================
-import numpy as np
-import pandas as pd
-from pathlib import Path
-from typing import Tuple
-
-from .calendar import PreCloseEvent, check_preclose_trigger_ms
-from .config import GuardrailPluginConfig
-
 _DEFAULT_H1_DIR = Path("/workspace/c22-weekly-loop-tune/mac_export/h1_all")
 
 
-def _wilder_atr_ratio(high: np.ndarray, low: np.ndarray, close: np.ndarray, period: int = 14) -> np.ndarray:
+def _wilder_atr_ratio(
+    high: np.ndarray, low: np.ndarray, close: np.ndarray, period: int = 14
+) -> np.ndarray:
     n = len(close)
     tr = np.empty(n, dtype=float)
     tr[0] = high[0] - low[0]
@@ -402,7 +467,13 @@ def build_causal_h1_spike_tables(
     sym_map = {"XAU": "XAUUSD", "EU": "EURUSD", "UJ": "USDJPY"}
     out: Dict[str, Tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
     for slv, sym in sym_map.items():
-        df = pd.read_parquet(h1_dir / f"{sym}_2011_2026_H1.parquet")[["open", "high", "low", "close"]].astype(float).sort_index()
+        df = (
+            pd.read_parquet(h1_dir / f"{sym}_2011_2026_H1.parquet")[
+                ["open", "high", "low", "close"]
+            ]
+            .astype(float)
+            .sort_index()
+        )
         df = df[~df.index.duplicated(keep="first")]
         close_ts = df.index.as_unit("ms").view("int64").astype(np.int64) + HOUR_MS
         if truncate_ms is not None:
@@ -498,8 +569,8 @@ class N4cNewsSpikeGuardPlugin:
             return (1.0, 1.0, 1.0, 1.0)
         c0 = float(C[pos])
         r1 = float(ratio[pos])
-        r2 = float(np.max(ratio[max(0, pos - 1):pos + 1]))
-        r3 = float(np.max(ratio[max(0, pos - 2):pos + 1]))
+        r2 = float(np.max(ratio[max(0, pos - 1) : pos + 1]))
+        r3 = float(np.max(ratio[max(0, pos - 2) : pos + 1]))
         return (c0, r1, r2, r3)
 
     def evaluate_entry(
@@ -517,7 +588,9 @@ class N4cNewsSpikeGuardPlugin:
 
         # 1. Causal US Macro blackout
         if self.cfg.n4c_macro_mode and self.is_macro_blackout(entry_ms, self.cfg.n4c_macro_mode):
-            return GuardCheckResult(False, "N4C_MACRO_BLACKOUT", {"mode": self.cfg.n4c_macro_mode}), 1.0
+            return GuardCheckResult(
+                False, "N4C_MACRO_BLACKOUT", {"mode": self.cfg.n4c_macro_mode}
+            ), 1.0
 
         prev_c, r1, r2, r3 = self.lookup_h1_state(sleeve, entry_ms)
 
@@ -526,24 +599,30 @@ class N4cNewsSpikeGuardPlugin:
         spike_val = r1 if cd == 1 else (r2 if cd == 2 else r3)
         if spike_val > self.cfg.n4c_spike_k:
             return GuardCheckResult(
-                False, "N4C_SPIKE_BLOCK",
+                False,
+                "N4C_SPIKE_BLOCK",
                 {"tr_atr": round(spike_val, 4), "threshold": self.cfg.n4c_spike_k, "cooldown": cd},
             ), 1.0
 
         # 3. Causal spread-to-risk cap
         if r_usd_001 <= 1e-9:
             return GuardCheckResult(False, "N4C_SPREAD_CAP", {"ratio": 999.0}), 1.0
-        sp_usd = (spread_price * vval) if vkind == "const" else (spread_price * vval / max(prev_c, 1e-6))
+        sp_usd = (
+            (spread_price * vval) if vkind == "const" else (spread_price * vval / max(prev_c, 1e-6))
+        )
         sp_ratio = sp_usd / r_usd_001
         if sp_ratio > self.cfg.n4c_spread_cap:
             return GuardCheckResult(
-                False, "N4C_SPREAD_CAP",
+                False,
+                "N4C_SPREAD_CAP",
                 {"sp_ratio": round(sp_ratio, 4), "cap": self.cfg.n4c_spread_cap},
             ), 1.0
 
         # 4. Causal 0.5x risk trim on elevated prior-bar volatility
         risk_mult = self.cfg.n4c_trim_mult if r1 > self.cfg.n4c_trim_k else 1.0
-        return GuardCheckResult(True, "OK", {"tr_atr_1": round(r1, 4), "risk_mult": risk_mult}), risk_mult
+        return GuardCheckResult(
+            True, "OK", {"tr_atr_1": round(r1, 4), "risk_mult": risk_mult}
+        ), risk_mult
 
 
 class G3WeekendDeriskPlugin:
@@ -623,7 +702,9 @@ class MTDSoftTrimPlugin:
         dt = datetime.fromtimestamp(int(ts_ms) / 1000.0, tz=timezone.utc)
         return dt.year * 12 + dt.month
 
-    def on_settle_month(self, cur_ym: int, m_start_eq: float, ex_ms: int, eq_before_pnl: float) -> Tuple[int, float]:
+    def on_settle_month(
+        self, cur_ym: int, m_start_eq: float, ex_ms: int, eq_before_pnl: float
+    ) -> Tuple[int, float]:
         if not self.enabled:
             return int(cur_ym), float(m_start_eq)
         ym_ex = self.utc_ym(ex_ms)

@@ -2,13 +2,12 @@
 Upgraded in Loop 13B (v2) with first-class BrokerAccountProfile (spreads, slippage, swap_mode, commission)
 and optional Holiday-Aware G3_DERISK_50 pre-close partial de-risking.
 """
+
 import contextlib
 import importlib.util
 import sys
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
-
-import pandas as pd
 
 from .config import (
     BrokerAccountProfile,
@@ -31,7 +30,9 @@ def _upstream_engine_ctx():
     while importing legacy research signal generators, without clobbering our shadow engine package."""
     saved = sys.modules.get("engine")
     if "_legacy_5751_engine" not in sys.modules:
-        spec = importlib.util.spec_from_file_location("engine", "/workspace/c22-daytrade-research/engine.py")
+        spec = importlib.util.spec_from_file_location(
+            "engine", "/workspace/c22-daytrade-research/engine.py"
+        )
         mod = importlib.util.module_from_spec(spec)
         sys.modules["_legacy_5751_engine"] = mod
         sys.modules["engine"] = mod
@@ -165,9 +166,16 @@ def _norm_cands(raw) -> List[tuple]:
         else:
             out.append(
                 (
-                    c["i"], c["d"], c["sl_dist"], c["tp_rr"], c["be_r"],
-                    c["trail_after_r"], c["trail_atr_mult"], c["atr_ref"],
-                    c["max_hold_h"], c["cool_h"],
+                    c["i"],
+                    c["d"],
+                    c["sl_dist"],
+                    c["tp_rr"],
+                    c["be_r"],
+                    c["trail_after_r"],
+                    c["trail_atr_mult"],
+                    c["atr_ref"],
+                    c["max_hold_h"],
+                    c["cool_h"],
                 )
             )
     return out
@@ -231,8 +239,14 @@ def replay_xau_sleeve_bars(
         contract["spread_model"] = sp
         contract["slip_model"] = slip
         st = S.ExitState(
-            direction=d, entry=entry, stop=stop, target=target, R=R,
-            fill_ms=tf, cand=c, contract=contract,
+            direction=d,
+            entry=entry,
+            stop=stop,
+            target=target,
+            R=R,
+            fill_ms=tf,
+            cand=c,
+            contract=contract,
         )
 
         use_partial = p_frac > 0.0
@@ -297,7 +311,9 @@ def replay_xau_sleeve_bars(
 
             st.on_extreme(H[k], L[k])
             if D.last[k]:
-                act, val = st.on_m15_close(close_bid=C_[k], atr_bar=D.F.atr[D.bidx[k]], last_m1_ms=int(t1[k]))
+                act, val = st.on_m15_close(
+                    close_bid=C_[k], atr_bar=D.F.atr[D.bidx[k]], last_m1_ms=int(t1[k])
+                )
                 if act == "exit":
                     ex = C_[k] + sp if d == -1 else C_[k]
                     exit_ms = int(t1[k])
@@ -320,7 +336,9 @@ def replay_xau_sleeve_bars(
                             "ts_ms": tk_ms,
                             "frac": round(cf, 6),
                             "exit_r": float(unr_r),
-                            "reason": "g3_holiday_preclose_50" if ev.event_type != "REGULAR_FRIDAY" else "g3_fri_derisk_50",
+                            "reason": "g3_holiday_preclose_50"
+                            if ev.event_type != "REGULAR_FRIDAY"
+                            else "g3_fri_derisk_50",
                             "event_type": ev.event_type,
                             "holiday_name": ev.holiday_name,
                         }
@@ -346,7 +364,9 @@ def replay_xau_sleeve_bars(
         else:
             closed_legs.append((rem_frac, rem_r, exit_ms))
             gross_r = sum(f * r for f, r, _ in closed_legs)
-            sw_usd = sum(f * nights_exness(tf, tx, spec.triple_mod) * sw_rate for f, _, tx in closed_legs)
+            sw_usd = sum(
+                f * nights_exness(tf, tx, spec.triple_mod) * sw_rate for f, _, tx in closed_legs
+            )
 
         net_r = gross_r + ((sw_usd - comm_001) / R if comm_001 > 0.0 else (sw_usd / R))
         busy = exit_ms + E.CMS
@@ -379,7 +399,7 @@ def replay_h1_sleeve_bars(
     use_g3 = bool(g3_plugin is not None and g3_plugin.enabled)
 
     t_ms = F["t_ms"]
-    O = F["O"]
+    opens = F["O"]
     H = F["H"]
     L = F["L"]
     C_ = F["C"]
@@ -395,7 +415,18 @@ def replay_h1_sleeve_bars(
     cool = -1
 
     for cand in cands:
-        i, d, sl_dist, orig_tp_rr, orig_be_r, orig_trail_r, orig_trail_mult, atr_ref, max_hold_h, cool_h = cand
+        (
+            i,
+            d,
+            sl_dist,
+            orig_tp_rr,
+            orig_be_r,
+            orig_trail_r,
+            orig_trail_mult,
+            atr_ref,
+            max_hold_h,
+            cool_h,
+        ) = cand
         j0 = i + 1
         if j0 >= n:
             continue
@@ -409,7 +440,7 @@ def replay_h1_sleeve_bars(
         if hr in skip_hours:
             continue
 
-        bid = float(O[j0])
+        bid = float(opens[j0])
         entry = (bid + sp + slip) if d == 1 else (bid - slip)
         R = float(sl_dist)
         stop = entry - d * R
@@ -542,7 +573,9 @@ def replay_h1_sleeve_bars(
                             "ts_ms": tk_ms,
                             "frac": round(cf, 6),
                             "exit_r": float(unr_r),
-                            "reason": "g3_holiday_preclose_50" if ev.event_type != "REGULAR_FRIDAY" else "g3_fri_derisk_50",
+                            "reason": "g3_holiday_preclose_50"
+                            if ev.event_type != "REGULAR_FRIDAY"
+                            else "g3_fri_derisk_50",
                             "event_type": ev.event_type,
                             "holiday_name": ev.holiday_name,
                         }
@@ -614,29 +647,60 @@ def generate_all_sleeve_signals(
     uj_cands = _norm_cands(L4.generate_candidates(uj_F, specs_base["USDJPY"], "FX-1", 1.0))
 
     xau_run = replay_xau_sleeve_bars(
-        start_ms, end_ms, runner_exits["XAU"], broker=bprof, cost_mult=cost_mult, g3_plugin=g3_plugin,
+        start_ms,
+        end_ms,
+        runner_exits["XAU"],
+        broker=bprof,
+        cost_mult=cost_mult,
+        g3_plugin=g3_plugin,
         xau_filter=xau_filter,
     )
     eu_run = replay_h1_sleeve_bars(
-        "EURUSD", eu_F, eu_cands, skip_hours=set(range(7, 12)),
-        exit_cfg=runner_exits["EU"], start_ms=start_ms, end_ms=end_ms,
-        broker=bprof, cost_mult=cost_mult, g3_plugin=g3_plugin,
+        "EURUSD",
+        eu_F,
+        eu_cands,
+        skip_hours=set(range(7, 12)),
+        exit_cfg=runner_exits["EU"],
+        start_ms=start_ms,
+        end_ms=end_ms,
+        broker=bprof,
+        cost_mult=cost_mult,
+        g3_plugin=g3_plugin,
     )
     uj_run = replay_h1_sleeve_bars(
-        "USDJPY", uj_F, uj_cands, skip_hours=set(range(0, 7)),
-        exit_cfg=runner_exits["UJ"], start_ms=start_ms, end_ms=end_ms,
-        broker=bprof, cost_mult=cost_mult, g3_plugin=g3_plugin,
+        "USDJPY",
+        uj_F,
+        uj_cands,
+        skip_hours=set(range(0, 7)),
+        exit_cfg=runner_exits["UJ"],
+        start_ms=start_ms,
+        end_ms=end_ms,
+        broker=bprof,
+        cost_mult=cost_mult,
+        g3_plugin=g3_plugin,
     )
 
     if w_highwr > 0.0:
         xau_hwr = replay_xau_sleeve_bars(
-            start_ms, end_ms, highwr_exits["XAU"], broker=bprof, cost_mult=cost_mult, g3_plugin=g3_plugin,
+            start_ms,
+            end_ms,
+            highwr_exits["XAU"],
+            broker=bprof,
+            cost_mult=cost_mult,
+            g3_plugin=g3_plugin,
             xau_filter=xau_filter,
         )
         eu_hwr = replay_h1_sleeve_bars(
-            "EURUSD", eu_F, eu_cands, skip_hours=set(range(7, 12)),
-            exit_cfg=highwr_exits["EU"], start_ms=start_ms, end_ms=end_ms,
-            broker=bprof, cost_mult=cost_mult, g3_plugin=g3_plugin,
+            "EURUSD",
+            eu_F,
+            eu_cands,
+            skip_hours=set(range(7, 12)),
+            exit_cfg=highwr_exits["EU"],
+            start_ms=start_ms,
+            end_ms=end_ms,
+            broker=bprof,
+            cost_mult=cost_mult,
+            g3_plugin=g3_plugin,
         )
         uj_hwr = uj_run
     else:

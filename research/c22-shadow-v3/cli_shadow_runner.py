@@ -9,6 +9,7 @@ Examples:
   python3 cli_shadow_runner.py --champion tier1 --synthetic --state-dir /tmp/shadow_t1 --fresh
   python3 cli_shadow_runner.py --champion runner --broker EXNESS_PRO --swap-mode SWAP_FREE --guards r2,g3 --state-dir /tmp/shadow_pro
 """
+
 import argparse
 import json
 import sys
@@ -20,7 +21,7 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from engine import (
+from engine import (  # noqa: E402
     AtomicStateStore,
     G3WeekendDeriskPlugin,
     GuardrailPluginConfig,
@@ -38,10 +39,24 @@ CHAMPION_CHOICES = ["runner", "blend50", "tier1", "tier2", "tier3", "tier4"]
 
 
 def parse_guards(guards_str: str):
-    raw = [g.strip().lower() for g in (guards_str or "").split(",") if g.strip() and g.strip().lower() != "none"]
+    raw = [
+        g.strip().lower()
+        for g in (guards_str or "").split(",")
+        if g.strip() and g.strip().lower() != "none"
+    ]
     if not raw:
         return None
-    valid = {"r2", "r2_dd6_rec3", "n4c", "g3", "g3_derisk_50", "rr1", "rr1_win365", "mtd", "mtd_soft20"}
+    valid = {
+        "r2",
+        "r2_dd6_rec3",
+        "n4c",
+        "g3",
+        "g3_derisk_50",
+        "rr1",
+        "rr1_win365",
+        "mtd",
+        "mtd_soft20",
+    }
     unknown = [g for g in raw if g not in valid]
     if unknown:
         raise ValueError(f"Unknown guard(s): {unknown}. Supported: none, r2, n4c, g3, rr1, mtd")
@@ -113,16 +128,49 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Shadow Parity Engine v3 — Offline Replay Dry-Run CLI (never connects to live VM or broker)"
     )
-    parser.add_argument("--champion", default="runner", choices=CHAMPION_CHOICES, help="Champion profile")
-    parser.add_argument("--broker", default="FROZEN_PARITY", choices=list(VALID_BROKERS), help="Broker account profile")
-    parser.add_argument("--swap-mode", default="NORMAL_SWAP", choices=list(VALID_SWAP_MODES), help="Swap mode (ignored for FROZEN_PARITY)")
-    parser.add_argument("--guards", default="none", help="Comma-separated optional plugins: none | r2 | n4c | g3 | rr1 | mtd")
-    parser.add_argument("--state-dir", required=True, help="Directory for atomic JSON snapshot + SQLite WAL ledger")
-    parser.add_argument("--initial-equity", type=float, default=5000.0, help="Starting account equity in USD (default: 5000)")
-    parser.add_argument("--start-date", default="2020-01-01", help="Replay start UTC date (default: 2020-01-01)")
-    parser.add_argument("--end-date", default="2026-11-14", help="Replay end UTC date (default: 2026-11-14)")
-    parser.add_argument("--fresh", action="store_true", help="Ignore existing state snapshot in --state-dir")
-    parser.add_argument("--synthetic", action="store_true", help="Use a tiny in-memory tape (no research parquet required)")
+    parser.add_argument(
+        "--champion", default="runner", choices=CHAMPION_CHOICES, help="Champion profile"
+    )
+    parser.add_argument(
+        "--broker",
+        default="FROZEN_PARITY",
+        choices=list(VALID_BROKERS),
+        help="Broker account profile",
+    )
+    parser.add_argument(
+        "--swap-mode",
+        default="NORMAL_SWAP",
+        choices=list(VALID_SWAP_MODES),
+        help="Swap mode (ignored for FROZEN_PARITY)",
+    )
+    parser.add_argument(
+        "--guards",
+        default="none",
+        help="Comma-separated optional plugins: none | r2 | n4c | g3 | rr1 | mtd",
+    )
+    parser.add_argument(
+        "--state-dir", required=True, help="Directory for atomic JSON snapshot + SQLite WAL ledger"
+    )
+    parser.add_argument(
+        "--initial-equity",
+        type=float,
+        default=5000.0,
+        help="Starting account equity in USD (default: 5000)",
+    )
+    parser.add_argument(
+        "--start-date", default="2020-01-01", help="Replay start UTC date (default: 2020-01-01)"
+    )
+    parser.add_argument(
+        "--end-date", default="2026-11-14", help="Replay end UTC date (default: 2026-11-14)"
+    )
+    parser.add_argument(
+        "--fresh", action="store_true", help="Ignore existing state snapshot in --state-dir"
+    )
+    parser.add_argument(
+        "--synthetic",
+        action="store_true",
+        help="Use a tiny in-memory tape (no research parquet required)",
+    )
     args = parser.parse_args(argv)
 
     extra_plugins = parse_guards(args.guards)
@@ -158,7 +206,11 @@ def main(argv=None) -> int:
         print(json.dumps(payload, indent=2, sort_keys=True))
         return 2
     else:
-        g3_plugin = G3WeekendDeriskPlugin(profile.plugins) if profile.plugins.enable_g3_weekend_derisk else None
+        g3_plugin = (
+            G3WeekendDeriskPlugin(profile.plugins)
+            if profile.plugins.enable_g3_weekend_derisk
+            else None
+        )
         signals = generate_all_sleeve_signals(
             start_ms=start_ms,
             end_ms=end_ms,

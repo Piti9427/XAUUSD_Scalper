@@ -14,6 +14,7 @@ Locked protocol: PREREGISTER_SHADOW_V3.md
   V3-T09 CLI heartbeat
   V3-T10 full-tape OOS or BLOCKED_MISSING_TAPE
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -26,9 +27,8 @@ import sys
 import tempfile
 import time
 from collections import deque
-from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
 
 import pandas as pd
 
@@ -45,7 +45,6 @@ from engine import (  # noqa: E402
     AtomicStateStore,
     GuardConfig,
     GuardrailPluginConfig,
-    MTDSoftTrimPlugin,
     RR1Win365Plugin,
     ShadowParityEngine,
     SleeveTradeSignal,
@@ -202,7 +201,12 @@ def main() -> int:
     tape_v3 = synthetic_parity_tape()
     tape_v2 = [
         make_sig(
-            s.sleeve, s.entry_ms, hold_h=6, direction=s.direction, net_r=s.net_r, cls=v2.SleeveTradeSignal
+            s.sleeve,
+            s.entry_ms,
+            hold_h=6,
+            direction=s.direction,
+            net_r=s.net_r,
+            cls=v2.SleeveTradeSignal,
         )
         for s in tape_v3
     ]
@@ -214,14 +218,20 @@ def main() -> int:
     tmp_v2 = Path(tempfile.mkdtemp(prefix="shadow_v2_t01_"))
     try:
         eng_v3 = ShadowParityEngine(
-            profile=v3_profile, store=AtomicStateStore(tmp_v3),
-            initial_equity=5000.0, start_ms=START_MS, resume=False,
+            profile=v3_profile,
+            store=AtomicStateStore(tmp_v3),
+            initial_equity=5000.0,
+            start_ms=START_MS,
+            resume=False,
         )
         sum_v3 = eng_v3.run_replay(tape_v3, end_ms=end_ms, checkpoint_every=1)
 
         eng_v2 = v2.ShadowParityEngine(
-            profile=v2_profile, store=v2.AtomicStateStore(tmp_v2),
-            initial_equity=5000.0, start_ms=START_MS, resume=False,
+            profile=v2_profile,
+            store=v2.AtomicStateStore(tmp_v2),
+            initial_equity=5000.0,
+            start_ms=START_MS,
+            resume=False,
         )
         sum_v2 = eng_v2.run_replay(tape_v2, end_ms=end_ms, checkpoint_every=1)
 
@@ -229,7 +239,8 @@ def main() -> int:
         hwm_diff = abs(float(eng_v3.state.hwm_equity) - float(eng_v2.state.hwm_equity))
         n_diff = int(eng_v3.state.total_accepted_trades) - int(eng_v2.state.total_accepted_trades)
         record(
-            "V3-T01", "Default-OFF synthetic $0.00 parity vs v2",
+            "V3-T01",
+            "Default-OFF synthetic $0.00 parity vs v2",
             eq_diff == 0.0 and hwm_diff == 0.0 and n_diff == 0,
             {
                 "v3_eq": eng_v3.state.settled_equity,
@@ -279,23 +290,30 @@ def main() -> int:
         try:
             prof = build_champion_profile("runner", xau_filter=mode)
             eng = ShadowParityEngine(
-                profile=prof, store=AtomicStateStore(tmp),
-                initial_equity=5000.0, start_ms=START_MS, resume=False,
+                profile=prof,
+                store=AtomicStateStore(tmp),
+                initial_equity=5000.0,
+                start_ms=START_MS,
+                resume=False,
             )
             ok_w1, code_w1 = eng.process_signal(make_sig("XAU", w1_ms, direction=1, net_r=0.2))
             ok_fri, code_fri = eng.process_signal(make_sig("XAU", fri_ms, direction=-1, net_r=0.2))
             engine_gate[mode] = {
-                "w1": ok_w1, "w1_code": code_w1, "fri": ok_fri, "fri_code": code_fri,
-                "expect_w1": expect_w1, "expect_fri": expect_fri,
+                "w1": ok_w1,
+                "w1_code": code_w1,
+                "fri": ok_fri,
+                "fri_code": code_fri,
+                "expect_w1": expect_w1,
+                "expect_fri": expect_fri,
             }
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
     gate_ok = all(
-        g["w1"] is g["expect_w1"] and g["fri"] is g["expect_fri"]
-        for g in engine_gate.values()
+        g["w1"] is g["expect_w1"] and g["fri"] is g["expect_fri"] for g in engine_gate.values()
     )
     record(
-        "V3-T02", "XAU filter predicates X0/X1/X3",
+        "V3-T02",
+        "XAU filter predicates X0/X1/X3",
         pred_ok and gate_ok,
         {"w1": w1_ok, "fri15": fri_ok, "core": core_ok, "engine_gate": engine_gate},
     )
@@ -322,8 +340,11 @@ def main() -> int:
                 guards_override=GuardConfig(weekly_loss_cap_r=weekly_cap),
             )
             eng = ShadowParityEngine(
-                profile=prof, store=AtomicStateStore(tmp),
-                initial_equity=5000.0, start_ms=START_MS, resume=False,
+                profile=prof,
+                store=AtomicStateStore(tmp),
+                initial_equity=5000.0,
+                start_ms=START_MS,
+                resume=False,
             )
             eng.process_signal(loss_tape[0])
             eng.process_signal(loss_tape[1])
@@ -337,9 +358,21 @@ def main() -> int:
     ok30, code30, wr30 = _wed_result(3.0)
     ok20, code20, wr20 = _wed_result(2.0)
     record(
-        "V3-T03", "B1_WK20 weekly cap -2.0R vs default -3.0R",
-        ok30 is True and code30 == "ACCEPTED" and ok20 is False and code20 == "WEEKLY_LOSS_HALT" and wr20 <= -2.0,
-        {"default_ok": ok30, "default_code": code30, "wk20_ok": ok20, "wk20_code": code20, "weekly_r": wr20, "weekly_r_default": wr30},
+        "V3-T03",
+        "B1_WK20 weekly cap -2.0R vs default -3.0R",
+        ok30 is True
+        and code30 == "ACCEPTED"
+        and ok20 is False
+        and code20 == "WEEKLY_LOSS_HALT"
+        and wr20 <= -2.0,
+        {
+            "default_ok": ok30,
+            "default_code": code30,
+            "wk20_ok": ok20,
+            "wk20_code": code20,
+            "weekly_r": wr20,
+            "weekly_r_default": wr30,
+        },
     )
 
     # ------------------------------------------------------------------
@@ -363,11 +396,17 @@ def main() -> int:
             sig = make_sig(slv, ts, net_r=net_r)
             eng_w0 = ShadowParityEngine(
                 profile=build_champion_profile("runner"),
-                store=AtomicStateStore(tmp_w0), initial_equity=5000.0, start_ms=START_MS, resume=False,
+                store=AtomicStateStore(tmp_w0),
+                initial_equity=5000.0,
+                start_ms=START_MS,
+                resume=False,
             )
             eng_w1 = ShadowParityEngine(
                 profile=build_champion_profile("runner", sleeve_weights=WEIGHT_W1_MOD),
-                store=AtomicStateStore(tmp_w1), initial_equity=5000.0, start_ms=START_MS, resume=False,
+                store=AtomicStateStore(tmp_w1),
+                initial_equity=5000.0,
+                start_ms=START_MS,
+                resume=False,
             )
             eng_w0.process_signal(sig)
             eng_w1.process_signal(sig)
@@ -387,13 +426,17 @@ def main() -> int:
             )
             w1_ok = w1_ok and case_ok
             detail[slv] = {
-                "risk_w0": p0["risk_pct"], "risk_w1": p1["risk_pct"],
+                "risk_w0": p0["risk_pct"],
+                "risk_w1": p1["risk_pct"],
                 "ratio": p1["risk_pct"] / p0["risk_pct"],
                 "weighted_r": p1["weighted_r"],
-                "weekly_w1": weekly_w1, "weekly_w0": weekly_w0, "ok": case_ok,
+                "weekly_w1": weekly_w1,
+                "weekly_w0": weekly_w0,
+                "ok": case_ok,
             }
         record(
-            "V3-T04", "W1_MOD scales EU 0.75 / UJ 0.60 risk and weekly R",
+            "V3-T04",
+            "W1_MOD scales EU 0.75 / UJ 0.60 risk and weekly R",
             w1_ok,
             detail,
         )
@@ -404,7 +447,11 @@ def main() -> int:
     # ------------------------------------------------------------------
     # V3-T05 RR1_WIN365 6/3 and 5/2 + 365d peak dropout
     # ------------------------------------------------------------------
-    plugin63 = RR1Win365Plugin(GuardrailPluginConfig(enable_rr1_win365=True, rr1_dd_trigger_pct=6.0, rr1_dd_recover_pct=3.0))
+    plugin63 = RR1Win365Plugin(
+        GuardrailPluginConfig(
+            enable_rr1_win365=True, rr1_dd_trigger_pct=6.0, rr1_dd_recover_pct=3.0
+        )
+    )
     dq = deque([(START_MS, 5000.0)])
     plugin63.push_win(dq, START_MS + 10 * DAY_MS, 7000.0)
     plugin63.push_win(dq, START_MS + 20 * DAY_MS, 6500.0)
@@ -438,8 +485,11 @@ def main() -> int:
                 guards_override=GuardConfig(daily_loss_cap_r=99.0, weekly_loss_cap_r=99.0),
             )
             eng = ShadowParityEngine(
-                profile=prof, store=AtomicStateStore(tmp),
-                initial_equity=5000.0, start_ms=START_MS, resume=False,
+                profile=prof,
+                store=AtomicStateStore(tmp),
+                initial_equity=5000.0,
+                start_ms=START_MS,
+                resume=False,
             )
             base = utc_ms("2020-01-06 10:00:00")
             for i in range(n_losses):
@@ -450,7 +500,9 @@ def main() -> int:
             return {
                 "eq": eng.state.settled_equity,
                 "hwm": eng.state.hwm_equity,
-                "dd": (eng.state.hwm_equity - eng.state.settled_equity) / eng.state.hwm_equity * 100.0,
+                "dd": (eng.state.hwm_equity - eng.state.settled_equity)
+                / eng.state.hwm_equity
+                * 100.0,
                 "throttled": eng.state.rr1_throttled,
                 "entries": eng.state.telemetry.get("rr1_throttle_entries", 0),
             }
@@ -468,11 +520,16 @@ def main() -> int:
     elif dd52_hit["dd"] > 5.0:
         t05_ok = t05_ok and dd52_hit["throttled"] is True
     record(
-        "V3-T05", "RR1_WIN365 rolling 365d HWM 6/3 and 5/2",
+        "V3-T05",
+        "RR1_WIN365 rolling 365d HWM 6/3 and 5/2",
         t05_ok,
         {
-            "wdd_recent": wdd_recent, "wdd_later": wdd_later, "window_ok": window_ok,
-            "dd63": dd63, "dd52_hit": dd52_hit, "dd63_miss": dd63_miss,
+            "wdd_recent": wdd_recent,
+            "wdd_later": wdd_later,
+            "window_ok": window_ok,
+            "dd63": dd63,
+            "dd52_hit": dd52_hit,
+            "dd63_miss": dd63_miss,
         },
     )
 
@@ -483,14 +540,22 @@ def main() -> int:
     tmp_plain = Path(tempfile.mkdtemp(prefix="shadow_v3_t06b_"))
     try:
         loose = GuardConfig(daily_loss_cap_r=99.0, weekly_loss_cap_r=99.0)
-        plg = GuardrailPluginConfig(enable_mtd_soft_trim=True, mtd_trigger_pct=2.0, mtd_risk_mult=0.50)
+        plg = GuardrailPluginConfig(
+            enable_mtd_soft_trim=True, mtd_trigger_pct=2.0, mtd_risk_mult=0.50
+        )
         eng_m = ShadowParityEngine(
             profile=build_champion_profile("runner", plugins=plg, guards_override=loose),
-            store=AtomicStateStore(tmp_mtd), initial_equity=5000.0, start_ms=START_MS, resume=False,
+            store=AtomicStateStore(tmp_mtd),
+            initial_equity=5000.0,
+            start_ms=START_MS,
+            resume=False,
         )
         eng_p = ShadowParityEngine(
             profile=build_champion_profile("runner", guards_override=loose),
-            store=AtomicStateStore(tmp_plain), initial_equity=5000.0, start_ms=START_MS, resume=False,
+            store=AtomicStateStore(tmp_plain),
+            initial_equity=5000.0,
+            start_ms=START_MS,
+            resume=False,
         )
         base = utc_ms("2020-01-06 10:00:00")
         for i in range(3):
@@ -504,7 +569,11 @@ def main() -> int:
         ok_p, code_p = eng_p.process_signal(nxt)
         mtd_pos = dict(eng_m.state.open_positions[-1])
         plain_pos = dict(eng_p.state.open_positions[-1])
-        mtd_ret = (eng_m.state.settled_equity - eng_m.state.mtd_start_eq) / eng_m.state.mtd_start_eq * 100.0
+        mtd_ret = (
+            (eng_m.state.settled_equity - eng_m.state.mtd_start_eq)
+            / eng_m.state.mtd_start_eq
+            * 100.0
+        )
         # February rollover restores full risk
         feb = make_sig("UJ", utc_ms("2020-02-03 10:00:00"), net_r=0.2)
         # settle January open first by advancing
@@ -514,7 +583,8 @@ def main() -> int:
         eng_p.process_signal(feb)
         feb_plain = [p for p in eng_p.state.open_positions if p["sleeve"] == "UJ"][-1]
         t06_ok = (
-            ok_m is True and code_m == "ACCEPTED"
+            ok_m is True
+            and code_m == "ACCEPTED"
             and ok_p is True
             and mtd_ret <= -2.0
             and mtd_pos["risk_pct"] < plain_pos["risk_pct"]
@@ -523,7 +593,8 @@ def main() -> int:
             and abs(feb_pos["risk_pct"] / feb_plain["risk_pct"] - 1.0) < 0.08
         )
         record(
-            "V3-T06", "MTD_SOFT20 0.50x trim, never blocks, month reset",
+            "V3-T06",
+            "MTD_SOFT20 0.50x trim, never blocks, month reset",
             t06_ok,
             {
                 "mtd_ret_pct": mtd_ret,
@@ -561,11 +632,17 @@ def main() -> int:
         # isolate g-scale: runner with g=0.85, no other champion plugins
         eng85 = ShadowParityEngine(
             profile=build_champion_profile("runner", global_scale=0.85),
-            store=AtomicStateStore(tmp_g), initial_equity=5000.0, start_ms=START_MS, resume=False,
+            store=AtomicStateStore(tmp_g),
+            initial_equity=5000.0,
+            start_ms=START_MS,
+            resume=False,
         )
         eng1 = ShadowParityEngine(
             profile=build_champion_profile("runner"),
-            store=AtomicStateStore(tmp_g1), initial_equity=5000.0, start_ms=START_MS, resume=False,
+            store=AtomicStateStore(tmp_g1),
+            initial_equity=5000.0,
+            start_ms=START_MS,
+            resume=False,
         )
         eng85.process_signal(sig)
         eng1.process_signal(sig)
@@ -573,7 +650,8 @@ def main() -> int:
         r1 = float(eng1.state.open_positions[0]["risk_pct"])
         t07_ok = scale_ok and r85 < r1 and abs(r85 / r1 - 0.85) < 0.08
         record(
-            "V3-T07", "g=0.85 scales S4 base/cap/floor/cushion",
+            "V3-T07",
+            "g=0.85 scales S4 base/cap/floor/cushion",
             t07_ok,
             {
                 "base": p85.sizing.base_risk_pct,
@@ -613,8 +691,11 @@ def main() -> int:
     tmp_crash = Path(tempfile.mkdtemp(prefix="shadow_v3_crash_"))
     try:
         eng_base = ShadowParityEngine(
-            profile=crash_profile, store=AtomicStateStore(tmp_base),
-            initial_equity=5000.0, start_ms=START_MS, resume=False,
+            profile=crash_profile,
+            store=AtomicStateStore(tmp_base),
+            initial_equity=5000.0,
+            start_ms=START_MS,
+            resume=False,
         )
         eng_base.run_replay(signals, end_ms=end_crash, checkpoint_every=1)
         st_base = eng_base.state
@@ -622,8 +703,11 @@ def main() -> int:
         rng = random.Random(20261219)
         crash_indices = set(rng.sample(range(5, len(signals) - 5), 40))
         eng_crash = ShadowParityEngine(
-            profile=crash_profile, store=AtomicStateStore(tmp_crash),
-            initial_equity=5000.0, start_ms=START_MS, resume=False,
+            profile=crash_profile,
+            store=AtomicStateStore(tmp_crash),
+            initial_equity=5000.0,
+            start_ms=START_MS,
+            resume=False,
         )
         dup_replays = 0
         for idx, sig in enumerate(signals):
@@ -631,8 +715,11 @@ def main() -> int:
             if idx in crash_indices:
                 del eng_crash
                 eng_crash = ShadowParityEngine(
-                    profile=crash_profile, store=AtomicStateStore(tmp_crash),
-                    initial_equity=5000.0, start_ms=START_MS, resume=True,
+                    profile=crash_profile,
+                    store=AtomicStateStore(tmp_crash),
+                    initial_equity=5000.0,
+                    start_ms=START_MS,
+                    resume=True,
                 )
                 for back in range(max(0, idx - 2), idx + 1):
                     ok_dup, code_dup = eng_crash.process_signal(signals[back], checkpoint=False)
@@ -647,8 +734,10 @@ def main() -> int:
             and st_base.mtd_ym == st_crash.mtd_ym
             and abs(st_base.mtd_start_eq - st_crash.mtd_start_eq) == 0.0
             and st_base.rr1_window == st_crash.rr1_window
-            and st_base.telemetry["rr1_throttle_entries"] == st_crash.telemetry["rr1_throttle_entries"]
-            and st_base.telemetry["mtd_soft_trim_trades"] == st_crash.telemetry["mtd_soft_trim_trades"]
+            and st_base.telemetry["rr1_throttle_entries"]
+            == st_crash.telemetry["rr1_throttle_entries"]
+            and st_base.telemetry["mtd_soft_trim_trades"]
+            == st_crash.telemetry["mtd_soft_trim_trades"]
         )
         crash_ok = (
             eq_diff == 0.0
@@ -658,7 +747,8 @@ def main() -> int:
             and eng_base.store.count_trades() == eng_crash.store.count_trades()
         )
         record(
-            "V3-T08", "40 random mid-trade crash/restarts (RR1+WK20+W1_MOD+MTD)",
+            "V3-T08",
+            "40 random mid-trade crash/restarts (RR1+WK20+W1_MOD+MTD)",
             crash_ok,
             {
                 "restarts": st_crash.telemetry["crash_recoveries"],
@@ -683,9 +773,11 @@ def main() -> int:
         cmd = [
             sys.executable,
             str(ROOT / "cli_shadow_runner.py"),
-            "--champion", "tier1",
+            "--champion",
+            "tier1",
             "--synthetic",
-            "--state-dir", str(tmp_cli),
+            "--state-dir",
+            str(tmp_cli),
             "--fresh",
         ]
         proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
@@ -702,7 +794,8 @@ def main() -> int:
             and (tmp_cli / "ledger.db").exists()
         )
         record(
-            "V3-T09", "CLI --champion tier1 synthetic heartbeat",
+            "V3-T09",
+            "CLI --champion tier1 synthetic heartbeat",
             cli_ok,
             {
                 "returncode": proc.returncode,
@@ -722,7 +815,8 @@ def main() -> int:
     tape_ok = TAPE_ROOT.exists() and (TAPE_ROOT / "engine.py").exists() and H1_DIR.exists()
     if not tape_ok:
         record(
-            "V3-T10", "Full-tape $0.00 OOS replay",
+            "V3-T10",
+            "Full-tape $0.00 OOS replay",
             True,
             {
                 "status": "BLOCKED_MISSING_TAPE",
@@ -732,7 +826,7 @@ def main() -> int:
             },
         )
     else:
-        from engine import G3WeekendDeriskPlugin, generate_all_sleeve_signals
+        from engine import generate_all_sleeve_signals
 
         start_ms = START_MS
         end_full = int(pd.Timestamp("2026-11-14", tz="UTC").value // 1_000_000)
@@ -750,13 +844,17 @@ def main() -> int:
         tmp = Path(tempfile.mkdtemp(prefix="shadow_v3_t10_"))
         try:
             eng = ShadowParityEngine(
-                profile=profile, store=AtomicStateStore(tmp),
-                initial_equity=5000.0, start_ms=start_ms, resume=False,
+                profile=profile,
+                store=AtomicStateStore(tmp),
+                initial_equity=5000.0,
+                start_ms=start_ms,
+                resume=False,
             )
             summary = eng.run_replay(signals, end_ms=end_full, checkpoint_every=50)
             diff = abs(summary["end_eq"] - 57854.79)
             record(
-                "V3-T10", "Full-tape Frozen Runner $0.00 parity",
+                "V3-T10",
+                "Full-tape Frozen Runner $0.00 parity",
                 diff == 0.0 and summary["n_accepted"] == 320,
                 {"end_eq": summary["end_eq"], "diff": diff, "n": summary["n_accepted"]},
             )
@@ -769,7 +867,9 @@ def main() -> int:
     out_path = ROOT / "results" / "v3_verification.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(results, indent=2, default=str), encoding="utf-8")
-    print(f"\nSUMMARY: {results['passed']}/{results['total']} PASSED in {results['elapsed_sec']}s -> {out_path}")
+    print(
+        f"\nSUMMARY: {results['passed']}/{results['total']} PASSED in {results['elapsed_sec']}s -> {out_path}"
+    )
     return 0 if results["all_passed"] else 1
 
 

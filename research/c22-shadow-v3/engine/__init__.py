@@ -1,4 +1,5 @@
 """Loop 15-17 Standalone Multi-Symbol Shadow Parity Engine v3."""
+
 from .calendar import PreCloseEvent, check_preclose_trigger_ms, get_preclose_event, good_friday
 from .config import (
     BrokerAccountProfile,
