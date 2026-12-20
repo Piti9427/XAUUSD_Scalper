@@ -1,0 +1,16 @@
+#!/bin/sh
+# Claude x Codex agent guard, installed by install_hooks.sh as pre-commit,
+# pre-merge-commit and pre-push in the git common dir (every worktree).
+# It runs a pinned copy of claims.py from the common dir, never the worktree's copy,
+# so an agent cannot weaken the guard by editing it on its own branch.
+guard="$(git rev-parse --path-format=absolute --git-common-dir)/agent-guard/claims.py"
+if [ ! -f "$guard" ]; then
+  echo "[agent-guard] $guard missing; run scripts/agents/install_hooks.sh (owner)" >&2
+  exit 1
+fi
+case "$(basename "$0")" in
+  pre-commit) exec python3 -I "$guard" hook ;;
+  pre-merge-commit) exec python3 -I "$guard" merge-hook ;;
+  pre-push) exec python3 -I "$guard" push-hook ;;
+  *) echo "[agent-guard] unknown hook $0" >&2; exit 1 ;;
+esac
