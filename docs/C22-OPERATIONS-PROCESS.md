@@ -4,7 +4,7 @@
 
 - ที่อยู่หลักใน repo บน Mac: [`docs/C22-OPERATIONS-PROCESS.md`](C22-OPERATIONS-PROCESS.md) (`~/my-agents/XAUUSD_Scalper/docs/C22-OPERATIONS-PROCESS.md`)
 - สำเนาบน box: `/workspace/c22-trade-journal/docs-living/C22-OPERATIONS-PROCESS.md`
-- อัปเดตล่าสุด: 20 ธ.ค. 2026 10:59 ICT (Weekly Harvest R34 v2 บน Mac, NO_RESULT ที่ price alignment)
+- อัปเดตล่าสุด: 20 ธ.ค. 2026 12:29 ICT (ปิด Weekly Harvest R34 เป็น NO_RESULT)
 - สถานะ git: เจ้าของสั่งเมื่อ 25 พ.ย. 2026 16:21 ICT ให้ commit ซอร์สของ release `selected-ff17a3a8c0890cb0` (สัญญา `7fe09f7246068bc9`, F2+F3) เข้า branch `feature/smc-v2-hardening` แล้ว push ให้ตรงกับ origin งาน local ที่ไม่ได้อยู่ใน release นี้ (แถบสวอป 5%, timeout 120 วินาที, intrabar BE แบบสังเกต) ไม่ได้ถูกใส่ใน commit นั้น
 - **ห้ามใส่ค่าลับในไฟล์นี้** (รหัสผ่าน MT5, webhook URL/token, เนื้อหา private key, API key) ใส่ได้เฉพาะชื่อไฟล์ ชื่อตัวแปร และที่อยู่ของไฟล์ลับ
 - ตัวเลขทุกตัวมาจาก VM, journal, repo, ไฟล์บน box, memory หรือบทสนทนา หากยังตรวจไม่ได้จะเขียนว่า **ยังไม่ยืนยัน**
@@ -75,7 +75,7 @@
 ssh -i ~/.ssh/oracle_vm_ed25519 -o BatchMode=yes -o IdentitiesOnly=yes ubuntu@158.178.243.98
 ```
 
-จาก Mac ตามที่บันทึกไว้ (path กุญแจ ไม่ใช่เนื้อหา) **ยังไม่ยืนยันในรอบนี้ว่า login ได้**:
+จาก Mac ด้วยกุญแจเฉพาะของ Oracle VM (ยืนยันเมื่อ 20 ธ.ค. 2026 เวลา 12:17:43 ICT ว่าเข้าเป็น `ubuntu` ได้และอ่านไดเรกทอรี `/home/ubuntu/c22-demo/` ได้)
 
 ```bash
 ssh -i /Users/nopparuj/ssh-keys/ssh-key-2026-06-16.key -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=10 ubuntu@158.178.243.98
@@ -669,6 +669,8 @@ du -sh ~/c22-demo/state/c22-selected-execution.sqlite3 ~/c22-demo/backups/select
 - ล็อกแยกก่อนตรวจราคาช่วงข่าว 191 เหตุการณ์ กลุ่มที่ช่วงเวลาออมแสงสหรัฐฯ และอังกฤษต่างกันผ่านทั้งสองยุค แต่กลุ่มที่ตรงกันผ่านเพียง 88/114 กับ 38/58 ต่ำกว่าเกณฑ์ 80% ทั้งคู่ จบก่อนสร้างรายการ 5751 หรือรัน gate และ FMS รอบต่อไปต้องเปิดเผยว่าเห็นผลการตรวจราคาช่วงข่าว IS แล้ว
 - คง lock v1 และ v2 ไม่มีผลทางเศรษฐกิจ ไม่เปิด OOS หรือ Holdout คง `COST_INCONCLUSIVE` กับ `DEPLOYMENT_BLOCKED` ไม่เปลี่ยน Demo ไม่เข้า VM หรือ box สำเนา box ยังไม่ได้ซิงก์
 
+**ปิด R34 แล้ว (20 ธ.ค. 2026 12:29 ICT):** เจ้าของสั่งปิด R34 เป็น `NO_RESULT` ไม่ลงทะเบียน v3 และไม่ประเมิน series gates ต่อ native 5751 ยังเป็น benchmark งานใหม่ที่ใช้แหล่งข้อมูลเดิมต้องเปิดเผยว่าเห็น offset ราคาของ 191 เหตุการณ์ใน IS แล้ว [บันทึกปิด](reviews/2026-12-20-weekly-harvest-r34-closure.md)
+
 ---
 
 ## 8. กฎและข้อห้ามของเจ้าของ
@@ -859,12 +861,14 @@ du -sh ~/c22-demo/state/c22-selected-execution.sqlite3 ~/c22-demo/backups/select
 | 20 ธ.ค. 2026 10:25 ICT | [Weekly Harvest R34 lock](research/2026-12-20/weekly-harvest-r34/LOCK.md) | ล็อกเวลา 10:24:18 ICT และตรวจ SHA-256 ตรง `84e35e28…a57b60ed` เขียน gate, FMS, Joint และตัวตรวจ lock แล้ว ผ่าน 48 tests ของ R34 และ 17 tests ของ R33 ด้วยข้อมูลจำลอง ตรวจเวลาหลังพักไม่ผ่าน 4 ปี จบที่ NO_RESULT ตาม A1.3 ไม่ปรับเวลา ไม่คำนวณผลจริง ไม่เปิดช่วงสงวน อัปเดต §7.19 และ CORE_STRATEGY บน Mac ไม่แตะ Demo, VM หรือ box ไม่ commit สำเนา box ยังไม่ได้ซิงก์ |
 | 20 ธ.ค. 2026 10:59 ICT | [Weekly Harvest R34 v2](research/2026-12-20/weekly-harvest-r34-v2/REPORT.md) | ตรวจเวลาจากรายงาน gap ต้นทาง ล็อก v2 เวลา 10:58:22 ICT SHA-256 `b3d02434…6e1acc5e` โดยเก็บ v1 เดิม ผ่านการตรวจเวลา 6 ปี แต่ price alignment ตก 2/4 กลุ่ม จบที่ NO_RESULT ก่อนคำนวณผลกลยุทธ์ ผ่าน 78 tests เฉพาะส่วน ไม่เปิดข้อมูลสงวน ไม่เข้า VM หรือ box ไม่เปลี่ยน Demo ไม่ commit สำเนา box ยังไม่ได้ซิงก์ |
 | 20 ธ.ค. 2026 12:17 ICT | [R34 task book](research/2026-12-20/weekly-harvest-r34/TASKBOOK.md) | เขียน task book ให้ agent ถัดไปทำ R34 ต่อ: สถานะ v1/v2 (NO_RESULT ทั้งคู่), v3 มีแต่โค้ด ยังไม่มี prereg/lock, ทางเลือกที่เจ้าของต้องตัดสิน, วิธีสร้างข้อมูลคืนจาก manifest และคำสั่งตรวจ พบว่า session Claude เขียนทับ `r34_events/gates/fms/lock.py` ของ Codex ระหว่างทำงานคู่ขนาน กู้คืนจาก log ของ Codex ได้ hash ตรง lock v1 ทั้ง 38 ไฟล์ (`r34_run verify` rc 0, `r34v2_run verify` rc 0, tests 48 + 45 ผ่าน) ไม่ได้ล็อกหรือประเมินซ้ำ ไม่เปิดข้อมูลสงวน commit ลง branch ใหม่ `research/weekly-harvest-r34-taskbook` ตามที่เจ้าของสั่ง โดยไม่สลับ branch และไม่ push ไม่แตะ Demo, VM หรือ box สำเนา box ยังไม่ได้ซิงก์ |
+| 20 ธ.ค. 2026 12:17:43 ICT | ตรวจ SSH จาก Mac | ตรวจสอบ host key ผ่าน เข้า `instance-nopparuj-public` ด้วยบัญชี `ubuntu` และอ่านรายการใน `/home/ubuntu/c22-demo/` สำเร็จ ไม่ได้ตรวจสถานะบอทหรือเปลี่ยนแปลง VM บันทึกบน Mac เท่านั้น ยังไม่ได้ซิงก์สำเนา box |
+| 20 ธ.ค. 2026 12:29 ICT | [R34 closure](reviews/2026-12-20-weekly-harvest-r34-closure.md) | เจ้าของสั่ง "ปิด R34" สรุปเป็น CLOSED · NO_RESULT (v1 ตกที่ clock, v2 ตกที่ price QA, v3 ไม่ลงทะเบียน) ไม่มีผลทางเศรษฐกิจ native 5751 ยังเป็น benchmark ระบุ exposure ที่ต้องเปิดเผยในงานถัดไป ทำเครื่องหมาย TASKBOOK ว่าปิดแล้ว คง lock, receipt และข้อมูลไว้ตามเดิม ไม่เปิดข้อมูลสงวน ไม่แตะ Demo, VM หรือ box commit ต่อท้าย branch `research/weekly-harvest-r34-taskbook` ไม่ push สำเนา box ยังไม่ได้ซิงก์ |
 
 ---
 
 ## สิ่งที่ยังไม่ยืนยันในรอบที่เขียนเอกสารนี้
 
-- การ SSH จาก Mac ด้วยกุญแจที่บันทึกไว้ ยังไม่ได้ทดสอบใหม่ในรอบนี้ (handoff 18 พ.ย. บอกว่ากุญแจ default ยังไม่ถูกอนุญาต ภายหลังมี path กุญแจเฉพาะใน memory)
+- การเข้า SSH ด้วยกุญแจเริ่มต้นของ Mac ยังไม่ยืนยัน การตรวจ 20 ธ.ค. 2026 ใช้เฉพาะกุญแจ Oracle VM ตามข้อ 2.2
 - ข้อความต้นฉบับของรูทีนสรุป / webhook ไม่ได้เปิดอ่านในรอบนี้ อธิบายจาก memory ของงานและพฤติกรรมที่สังเกตได้
 - รูทีน shadow วันเสาร์ยังเปิดอยู่หรือไม่ หลังตัดรอบสรุปวันที่ 23 พ.ย.
 - การซิงก์ต้นไม้ journal/research ทั้งก้อนไป Mac ยังไม่ครบ แม้ `trades.csv` ขนาดตรงกันแล้ว

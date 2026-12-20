@@ -1,5 +1,7 @@
 # Weekly Harvest R34 · task book for the next agent
 
+> **CLOSED 2026-12-20 12:29 ICT by the owner: NO_RESULT.** See the [closure note](../../../reviews/2026-12-20-weekly-harvest-r34-closure.md). Tasks T1–T5 below are void. Do not register or run v3 or any R34 follow-up unless the owner opens a new study. This book stays as the reference for the data, code and exposures.
+
 Written 2026-12-20 ICT on the Mac. It hands off the R34 "new data source" study (FOMC surprise, event gates, GVZ, COT and Treasury real yields) to any agent that continues the work. Read it in full before touching anything. Every number here comes from a file named next to it. Nothing below authorizes a reserved read, a deploy, a Demo change or a push.
 
 ## 1. Current state
@@ -13,6 +15,7 @@ Written 2026-12-20 ICT on the Mac. It hands off the R34 "new data source" study 
 | R34 v3 | **Code only.** No preregistration file, no lock, no run. `r34v3_run.py` expects `docs/research/2026-12-20/weekly-harvest-r34-v3/PREREGISTER.md`, which does not exist | `scripts/research/loop_tune/r34v3_*.py`, `tests/test_weekly_r34v3_*.py` |
 | Economic result | **None.** Native parity, gate masks, FMS P&L, Joint and placebos never ran on real data | v1/v2 receipts |
 | Cost status | `COST_INCONCLUSIVE`. Live promotion `BLOCKED` | both locks |
+| Study | **CLOSED · NO_RESULT** by the owner, 2026-12-20 12:29 ICT | [closure](../../../reviews/2026-12-20-weekly-harvest-r34-closure.md) |
 
 The outcome so far is that R34 produced no economic inference. A NO_RESULT is a valid, final answer for v1 and v2. Do not reopen either.
 
