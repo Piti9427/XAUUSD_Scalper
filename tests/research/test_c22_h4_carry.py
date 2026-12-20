@@ -1,6 +1,7 @@
 """Synthetic public-seam H4 B regressions; no historical economic campaign."""
 
 from contextlib import redirect_stderr
+from dataclasses import asdict
 from io import StringIO
 from pathlib import Path
 import fcntl
@@ -9,7 +10,7 @@ import os
 import tempfile
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 import pandas as pd
@@ -30,6 +31,42 @@ from tests.research.test_c22_risk_replay import (
 )
 
 END = pd.Timestamp("2026-10-26T20:00:00Z")
+COST_VIEWS = {
+    "base": Costs(),
+    "stress": Costs(extra_spread=0.2, slippage=0.1),
+    "fee": Costs(extra_spread=0.2, slippage=0.1, commission_per_lot=7),
+}
+
+
+def independent_audit(result, broker, costs):
+    """Reconcile the warmup's one synthetic BUY across Tuesday rollover."""
+    (trade,) = result["ledger"]
+    factor = broker["trade_contract_size"] * 0.01
+    fee = costs.commission_per_lot * 0.01
+    swap = broker["swap_long"] * broker["point"] * factor
+    net = (98.0 - 100.2 - costs.extra_spread - 2 * costs.slippage) * factor - fee + swap
+    np.testing.assert_allclose(
+        [
+            trade["volume"],
+            trade["commission_usd"],
+            trade["swap_usd"],
+            trade["net"],
+            result["net_usd"],
+            result["final_balance"],
+        ],
+        [0.01, fee, swap, net, net, 200.0 + net],
+        rtol=0,
+        atol=1e-10,
+    )
+
+
+def metrics(result):
+    """All extrema are present in this three-tick fixture."""
+    equity = np.array([200.0, *(row["equity_usd"] for row in result["equity"])])
+    peaks = np.maximum.accumulate(equity)
+    drawdown = 100 * np.max((peaks - equity) / peaks)
+    np.testing.assert_allclose(drawdown, result["max_dd_pct"], rtol=0, atol=1e-10)
+    return dict(max_dd_pct=drawdown, max_consecutive_losses=int(result["ledger"][0]["net"] < 0))
 
 
 def bars_with_gap(*, recover=False):
@@ -49,6 +86,11 @@ def bars_with_gap(*, recover=False):
 
 
 class H4CarryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # safe_out requires a dedicated child of this gitignored directory.
+        (subject.ROOT / "runs").mkdir(exist_ok=True)
+
     def test_uses_bar_close_clock_and_refuses_exact_eight_hours(self):
         bars = bars_with_gap()
         context = subject.h4_context(bars)
@@ -137,11 +179,7 @@ class H4CarryTests(unittest.TestCase):
         )
         for guard in ("raw", "cent"):
             engine = replay if guard == "raw" else cent_variant(replay)
-            for name, costs in (
-                ("base", Costs()),
-                ("stress", Costs(extra_spread=0.2, slippage=0.1)),
-                ("fee", Costs(extra_spread=0.2, slippage=0.1, commission_per_lot=7)),
-            ):
+            for name, costs in COST_VIEWS.items():
                 with self.subTest(guard=guard, view=name):
                     kw = dict(
                         start=frame.index[0].normalize(),
@@ -176,7 +214,7 @@ class H4CarryTests(unittest.TestCase):
             subject.carry_frame(altered, native, enabled=False)
 
     def test_candidate_identity_binds_policy_beyond_native_rules(self):
-        rules = read(subject.PARENT / "protocol.json")["native_rules"]
+        rules = asdict(native_rules())
         initial = subject.catalog(rules)
         self.assertEqual(len(initial["profiles"]), 2)
         candidate = initial["profiles"][1]
@@ -185,6 +223,7 @@ class H4CarryTests(unittest.TestCase):
         with patch.object(subject, "POLICY", dict(subject.POLICY, max_age_hours_exclusive=4)):
             self.assertNotEqual(subject.catalog(rules)["profiles"][1]["name"], candidate["name"])
 
+    @patch.object(subject, "AUDIT", Path(__file__).resolve())
     def test_source_guard_rejects_changed_or_new_loaded_repo_dependency(self):
         with tempfile.TemporaryDirectory(dir=subject.ROOT / "runs") as temp:
             path = Path(temp) / "dependency.py"
@@ -407,13 +446,41 @@ class H4CarryTests(unittest.TestCase):
                 run.assert_not_called()
                 validate.assert_not_called()
 
+    @patch.dict("sys.modules")
+    @patch.object(subject, "AUDIT", Path(__file__).resolve())
     def test_dependency_warmup_exercises_six_swap_views_without_saving_cells(self):
-        protocol = read(subject.PARENT / "protocol.json")
+        protocol = dict(
+            native_rules=asdict(native_rules()),
+            broker=dict(
+                BROKER,
+                swap_mode=1,
+                swap_rollover3days=3,
+                swap_long=VALID_SWAP.long_points,
+                swap_short=VALID_SWAP.short_points,
+                point=VALID_SWAP.point,
+            ),
+            views={name: asdict(costs) for name, costs in COST_VIEWS.items()},
+        )
         previous_worker = subject.parent_engine._WORKER
-        with patch.object(
-            subject, "write", side_effect=AssertionError("warmup_must_not_save_cells")
+        audit = Mock(wraps=subject.load_audit())
+        cent = Mock(wraps=subject.parent_engine._cent_replay())
+        with (
+            patch.object(subject.parent_engine, "_cent_replay", return_value=cent),
+            patch.object(
+                subject.parent_engine, "replay", wraps=subject.parent_engine.replay
+            ) as raw,
+            patch.object(subject, "load_audit", return_value=audit),
+            patch.object(
+                subject, "write", side_effect=AssertionError("warmup_must_not_save_cells")
+            ),
         ):
             subject.warm_dependencies(protocol)
+        for engine in (raw, cent):
+            self.assertEqual(
+                [call.args[4] for call in engine.call_args_list], list(COST_VIEWS.values())
+            )
+        self.assertEqual(audit.independent_audit.call_count, 6)
+        self.assertEqual(audit.metrics.call_count, 6)
         self.assertIs(subject.parent_engine._WORKER, previous_worker)
 
 

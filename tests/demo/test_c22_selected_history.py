@@ -274,13 +274,13 @@ class StartupHistoryTests(unittest.TestCase):
         from tests.demo.test_c22_selected_runner import SelectedBroker
 
         broker = SelectedBroker()
-        recent = self.recent.copy()
-        recent.index = recent.index.as_unit("s")
-        recent.index.name = "time"  # Native completed_m15_from_m1 SDK index name.
+        # The SDK supplies epoch seconds. Pandas versions infer different resolutions.
+        recent = completed_m15_from_m1(broker.rates[-15 * len(self.recent) :], now=broker.now)
         cold = SelectedStrategy(self.config)
         with patch("scripts.c22_selected.strategy.copy_m1_rates", return_value=broker.rates):
             expected = cold.frame(recent, broker, "XAUUSDm", broker.now)
-        self.assertEqual(expected.index.unit, "s")
+        self.assertEqual(expected.index.unit, recent.index.unit)
+        self.assertEqual(expected.index.name, "time")
         self.publish(cold.cache.bars.iloc[:-4], observed=broker.now)
         warm = SelectedStrategy(self.config, cache_path=self.path, fingerprint=FINGERPRINT)
         with patch(
@@ -298,6 +298,15 @@ class StartupHistoryTests(unittest.TestCase):
         pd.testing.assert_series_equal(
             actual.macro_ema, expected.macro_ema, check_freq=False, check_exact=True
         )
+
+    def test_seed_restores_second_resolution_even_with_nanosecond_csv_parser(self):
+        self.publish()
+        recent = self.recent.copy()
+        recent.index = recent.index.as_unit("s").rename("time")
+        restored, status = self.load(recent=recent)
+        self.assertEqual(status, "restored")
+        self.assertEqual(restored.index.unit, "s")
+        pd.testing.assert_index_equal(restored.index, self.full.index.as_unit("s").rename("time"))
 
     def test_missing_csv_or_manifest_falls_back_with_diagnostic(self):
         self.rejected()

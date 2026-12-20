@@ -5,6 +5,7 @@ import io
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -23,6 +24,10 @@ class NativeFrequencyTests(unittest.TestCase):
         compiler = shutil.which("clang++") or shutil.which("g++")
         if compiler is None:
             raise unittest.SkipTest("native C++ compiler unavailable; MQL5 core not validated")
+        # Pair Apple's linker with its own SDK even when standalone CLT is newer.
+        command = [compiler]
+        if sys.platform == "darwin" and compiler == "/usr/bin/clang++":
+            command = ["xcrun", "--sdk", "macosx", "clang++"]
         cls.folder = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.folder.cleanup)
         cls.binaries = {}
@@ -30,7 +35,7 @@ class NativeFrequencyTests(unittest.TestCase):
             binary = Path(cls.folder.name) / name
             subprocess.run(
                 [
-                    compiler,
+                    *command,
                     "-std=c++17",
                     "-Wall",
                     "-Wextra",
@@ -42,8 +47,6 @@ class NativeFrequencyTests(unittest.TestCase):
                     str(binary),
                 ],
                 check=True,
-                capture_output=True,
-                text=True,
                 timeout=60,
             )
             cls.binaries[name] = binary

@@ -77,6 +77,8 @@ class CostDiagnosticsTests(unittest.TestCase):
 
     def test_exact_spec_field_failure_preserves_legacy_refusal_and_safe_numeric_facts(self):
         for key, expected in FIELDS.items():
+            if key in ("swap_long", "swap_short"):
+                continue  # Finite rate changes are audited separately below.
             with self.subTest(field=key):
                 fields = dict(FIELDS, **{key: expected + 1})
                 (cost, status), detail = self.validate(spec=NS(**fields))
@@ -92,6 +94,30 @@ class CostDiagnosticsTests(unittest.TestCase):
                     ),
                 )
                 self.assertNotIn("prior_failure", detail)
+
+    def test_finite_swap_drift_is_observable_without_rewriting_reviewed_rates(self):
+        raw = v2_policy()
+        before = deepcopy(raw)
+        for key in ("swap_long", "swap_short"):
+            for delta in (-1.0, 1.0):
+                with self.subTest(field=key, delta=delta):
+                    stored = FIELDS[key]
+                    spec = NS(**(FIELDS | {key: stored + delta}))
+                    (cost, status), detail = self.validate(raw, spec=spec)
+                    self.assertEqual((cost, status), (before, "attested_demo_assumptions"))
+                    self.assertEqual(detail, {})
+                    observation = costs.swap_observation(raw, spec)
+                    self.assertEqual(observation["state"], "DRIFT_WARN")
+                    self.assertEqual(
+                        observation[key],
+                        dict(
+                            stored=stored,
+                            observed=stored + delta,
+                            delta_points=delta,
+                            state="DRIFT_WARN",
+                        ),
+                    )
+                    self.assertEqual(raw, before)
 
     def test_equal_spec_and_optional_no_spec_preserve_original_valid_result(self):
         raw = v2_policy()
@@ -314,7 +340,9 @@ class CostDiagnosticsTests(unittest.TestCase):
             for key, value in FIELDS.items():
                 setattr(sdk.info, key, value)
             raw = v2_policy(sdk.now)
+            # A rate warning must never mask an unsupported swap mode.
             sdk.info.swap_long = -500.0
+            sdk.info.swap_mode = 2
             sdk.symbol_info = Mock(wraps=sdk.symbol_info)
             runner = SelectedDemoRunner(
                 mt5=sdk,
@@ -336,9 +364,9 @@ class CostDiagnosticsTests(unittest.TestCase):
                     dict(
                         stage="cost.spec",
                         code="cost_spec_mismatch",
-                        field="swap_long",
-                        expected=-490.8,
-                        observed=-500.0,
+                        field="swap_mode",
+                        expected=1,
+                        observed=2,
                     ),
                 )
                 self.assertEqual(sdk.symbol_info.call_count, 1)
@@ -352,6 +380,16 @@ class CostDiagnosticsTests(unittest.TestCase):
                     result = runner.cycle(now=sdk.now)
                 self.assertEqual(result["status"], "BLOCKED")
                 self.assertEqual(result["reason"], "cost_policy_invalid_or_stale")
+                self.assertEqual(
+                    result["swap_observation"]["swap_long"],
+                    dict(stored=-490.8, observed=-500.0, delta_points=-9.2, state="DRIFT_WARN"),
+                )
+                event = runner.journal.conn.execute(
+                    "SELECT payload FROM audit_events WHERE json_extract(payload,'$.kind')='SWAP_DRIFT_WARN'"
+                ).fetchone()
+                self.assertEqual(
+                    json.loads(event[0])["swap_observation"], result["swap_observation"]
+                )
                 failure = result["failure"]
                 self.assertEqual(failure["code"], "cost_spec_mismatch")
                 self.assertEqual(failure["stage"], "cost.spec")

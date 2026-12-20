@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace as NS
 import sqlite3
+import sys
 import unittest
 from unittest.mock import Mock
 
@@ -229,7 +230,18 @@ class ReviewDiagnosticsTests(unittest.TestCase):
     def test_arm_and_approval_times_are_bound_canonical_and_reset_after_failure(self):
         value = armed_review(self.ctx, self.now)
         value["owner_instruction"] = "private-owner-instruction"
+        # datetime.fromisoformat accepts a trailing Z starting with Python 3.11.
         value["arm_not_before_utc"] = "2026-10-26T13:00:00Z"
+        if sys.version_info < (3, 11):
+            self.publish(value)
+            rejected = self.review.inspect(self.ctx, self.now)
+            self.assertEqual(
+                (rejected["status"], rejected["code"]), ("BLOCKED", "review_malformed")
+            )
+            with self.assertRaisesRegex(ValueError, "^selected_execution_review_invalid$"):
+                self.review.check(self.ctx, self.now)
+            self.assertIsNone(self.ctx.journal.get("selected_execution_review_sha256"))
+            value["arm_not_before_utc"] = "2026-10-26 13:00:00+00:00"
         self.publish(value)
         before = self.state()
         result = self.review.inspect(self.ctx, self.now)

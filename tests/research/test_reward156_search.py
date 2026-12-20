@@ -163,15 +163,30 @@ class CampaignTests(unittest.TestCase):
 
         config = json.loads(CONFIG.read_text())
         validate_config(config)
+        with self.assertRaisesRegex(ValueError, "pins changed"):
+            validate_config(dict(config, volume=0.02))
+
+        # Freeze hashes dataset manifests. Exercise those reads without a market archive.
         with tempfile.TemporaryDirectory() as root:
-            output = Path(root)
-            digest = freeze(output, CONFIG, config)
-            self.assertEqual(digest, freeze(output, CONFIG, config))
-            config["volume"] = 0.02
-            with self.assertRaisesRegex(ValueError, "pins changed"):
-                validate_config(config)
+            output = Path(root) / "output"
+            fixture = dict(config, datasets={})
+            for name, dataset in config["datasets"].items():
+                folder = Path(root) / name
+                folder.mkdir()
+                (folder / "dataset.json").write_text(json.dumps({"fixture": name}))
+                fixture["datasets"][name] = dict(dataset, path=str(folder))
+            config_path = Path(root) / CONFIG.name
+            config_path.write_text(json.dumps(fixture))
+
+            digest = freeze(output, config_path, fixture)
+            self.assertEqual(digest, freeze(output, config_path, fixture))
             with self.assertRaisesRegex(ValueError, "resume source/config/input drift"):
-                freeze(output, CONFIG, config)
+                freeze(output, config_path, dict(fixture, volume=0.02))
+
+            first = next(iter(fixture["datasets"].values()))
+            (Path(first["path"]) / "dataset.json").write_text('{"fixture": "changed"}')
+            with self.assertRaisesRegex(ValueError, "resume source/config/input drift"):
+                freeze(output, config_path, fixture)
 
     def test_deterministic_rank_and_holdout_requires_lock(self):
         from pathlib import Path

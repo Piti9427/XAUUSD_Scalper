@@ -174,6 +174,7 @@ class RuntimeErrorContractTests(unittest.TestCase):
 
     def test_existing_runtime_machine_reasons_have_specific_registry_entries(self):
         import ast
+        from scripts.demo_runtime.broker import BrokerView
         from scripts.demo_runtime.diagnostics import ROOT
 
         paths = [
@@ -185,8 +186,20 @@ class RuntimeErrorContractTests(unittest.TestCase):
             ROOT / "scripts/c22_selected/runner.py",
         ]
         codes = set()
+        boundary_causes = set()
         for path in paths:
-            for node in ast.walk(ast.parse(path.read_text())):
+            tree = ast.parse(path.read_text())
+            private_raises = set()
+            if path.name == "broker.py":
+                # This helper's ValueErrors are audit details. Only the translated
+                # day_start_floating_unknown gate reaches the cycle.
+                for method in ast.walk(tree):
+                    if (
+                        isinstance(method, ast.FunctionDef)
+                        and method.name == "_held_boundary_value"
+                    ):
+                        private_raises.update(ast.walk(method))
+            for node in ast.walk(tree):
                 if (
                     isinstance(node, ast.Raise)
                     and isinstance(node.exc, ast.Call)
@@ -194,11 +207,38 @@ class RuntimeErrorContractTests(unittest.TestCase):
                     and isinstance(node.exc.args[0], ast.Constant)
                     and isinstance(node.exc.args[0].value, str)
                 ):
-                    codes.add(node.exc.args[0].value)
+                    code = node.exc.args[0].value
+                    if (
+                        node in private_raises
+                        and isinstance(node.exc.func, ast.Name)
+                        and node.exc.func.id == "ValueError"
+                        and code.startswith("held_boundary_")
+                    ):
+                        boundary_causes.add(code)
+                    else:
+                        codes.add(code)
         self.assertTrue(codes)
         self.assertEqual(sorted(codes - RESUME.keys()), [])
         for code in codes:
             self.assertNotEqual(RESUME[code][1], "inspect_recorded_runtime_failure", code)
+
+        self.assertIn("day_start_floating_unknown", codes)
+        self.assertTrue(boundary_causes)
+        for cause in sorted(boundary_causes):
+            with self.subTest(cause=cause):
+                journal = Mock()
+                journal.get.return_value = None
+                view = BrokerView(None, 1, "Exness-Demo", "XAUUSDm", "fixture", journal)
+                view._held_boundary_value = Mock(side_effect=ValueError(cause))
+                day = "2026-10-26"
+                with self.assertRaisesRegex(ValueError, "^day_start_floating_unknown$"):
+                    view._reconstruct_held_boundary(None, [], [], None, day)
+                journal.audit.assert_called_once_with(
+                    "BOUNDARY_RECONSTRUCT_BLOCKED", day=day, reason=cause
+                )
+                journal.put.assert_called_once_with(
+                    "held_boundary_reconstruct_last", day + "|" + cause
+                )
 
     def test_cost_diagnostic_codes_survive_shared_failure_record(self):
         import ast
@@ -246,7 +286,7 @@ class CliErrorContractTests(unittest.TestCase):
         env = {
             "XAUUSD_MT5_LOGIN": "123",
             "XAUUSD_MT5_SERVER": "Exness-Demo",
-            "XAUUSD_MT5_PASSWORD": "SECRET",
+            "XAUUSD_MT5_PASSWORD": "<SECRET-test-placeholder>",
             "MT5_TERMINAL_PATH": "fixture-terminal",
         }
         with (

@@ -1,5 +1,6 @@
 """R32 unit, parity and causality tests. Synthetic data plus small real IS samples."""
 
+import os
 import unittest
 from pathlib import Path
 
@@ -156,7 +157,15 @@ class TestCausalitySynthetic(unittest.TestCase):
         self.assertEqual(len(idx.intersection(missing)), 0)
 
 
-@unittest.skipUnless((KIT / "data/h1/EURUSD_2011_2026_H1.parquet").exists(), "IS data missing")
+class TestAccess(unittest.TestCase):
+    def test_access_guard(self):
+        from scripts.research.loop_tune.harvest_r29_data import check_access
+
+        with self.assertRaises(PermissionError):
+            check_access("oos")
+
+
+@unittest.skipUnless(os.environ.get("XAUUSD_TEST_R32_IS") == "1", "R32 IS requires owner GO")
 class TestRealIS(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -165,12 +174,6 @@ class TestRealIS(unittest.TestCase):
         cls.frames, cls.costs, _, _ = load_window(KIT)
         cls.feats = S.features(cls.frames)
         cls.lo, cls.hi = split_bounds("is")
-
-    def test_access_guard(self):
-        from scripts.research.loop_tune.harvest_r29_data import check_access
-
-        with self.assertRaises(PermissionError):
-            check_access("oos")
 
     def test_real_parity_sample(self):
         tapes = {p: r22.make_tape(self.frames[p], self.lo, self.hi) for p in S.PRICED}

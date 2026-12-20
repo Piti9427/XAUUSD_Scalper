@@ -119,12 +119,27 @@ class CostGenerationTests(unittest.TestCase):
             ident, generation or self.generation, evidence_sha256="c" * 64, now=NOW
         )
 
-    def test_higher_lower_swap_and_excess_fee_incidents_survive_new_review_and_restart(self):
-        for kind, swap, fee in [("higher", -0.5, 0.0), ("lower", 0.0, 0.0), ("fee", -0.1, -0.01)]:
+    def test_swap_drift_preserves_actual_cash_without_authorizing_execution(self):
+        for swap in (-0.5, 0.0):
+            with self.subTest(swap=swap):
+                self.setUp()
+                self.bind()
+                report = self.audit(ledger(swap=swap))
+                self.assertEqual(report["status"], "CLEAR")
+                self.assertEqual(report["unresolved_incidents"], [])
+                self.assertEqual(report["checkpoint"]["audited_positions"], 1)
+                self.assertAlmostEqual(report["checkpoint"]["cash_total"], 204.0 + swap)
+                self.assertFalse(report["execution_authorized"])
+                self.journal.close()
+
+    def test_excess_charges_survive_new_review_and_restart_even_with_swap_drift(self):
+        for kind, swap in [("commission", -0.5), ("commission", 0.0), ("fee", -0.1)]:
             with self.subTest(kind=kind):
                 self.setUp()
                 self.bind()
-                first = self.audit(ledger(swap, fee))
+                rows = ledger(swap=swap)
+                setattr(rows[-1], kind, -0.01)
+                first = self.audit(rows)
                 self.assertEqual(first["status"], "BLOCKED")
                 self.assertEqual(first["unresolved_incidents"][0]["code"], "cost_broker_deal_drift")
                 new = deepcopy(self.policy)
@@ -135,7 +150,7 @@ class CostGenerationTests(unittest.TestCase):
                 self.subject = CostGenerationLedger(
                     self.journal, fingerprint=self.fingerprint, magic=MAGIC
                 )
-                again = self.audit(ledger(swap, fee))
+                again = self.audit(rows)
                 self.assertEqual(again["status"], "BLOCKED")
                 self.assertEqual(
                     again["unresolved_incidents"][0]["incident_id"],
@@ -285,7 +300,9 @@ class CostGenerationTests(unittest.TestCase):
         other = self.subject.register_generation(newer, now=NOW, evidence_sha256="d" * 64)
         with self.assertRaisesRegex(ValueError, "binding_immutable"):
             self.bind(generation=other)
-        result = self.audit(ledger(swap=-0.5))
+        result = self.audit(ledger(fee=-0.01))
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["unresolved_incidents"][0]["code"], "cost_broker_deal_drift")
         incident = result["unresolved_incidents"][0]["incident_id"]
         reviewed = self.subject.record_resolution(incident, decision_sha256="e" * 64, now=NOW)
         self.assertEqual(reviewed["status"], "BLOCKED")

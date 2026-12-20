@@ -1,3 +1,7 @@
 # Development & Quality Tooling
 -r requirements.txt
 ruff>=0.8.0
+
+# Synthetic loop-tune tests import the JIT kernels and read/write Parquet fixtures.
+numba
+pyarrow

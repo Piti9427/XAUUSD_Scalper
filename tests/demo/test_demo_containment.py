@@ -406,7 +406,7 @@ def policy_v2(now, spec):
 
 
 class CostPolicyTests(unittest.TestCase):
-    def test_modeled_swap_is_mandatory_and_actual_deal_drift_blocks(self):
+    def test_modeled_swap_is_mandatory_and_only_finite_swap_drift_warns(self):
         from scripts.demo_runtime.costs import validate_observed_costs
         from tests.demo.test_trial30_demo import Broker, NOW
 
@@ -437,10 +437,25 @@ class CostPolicyTests(unittest.TestCase):
                 swap=-0.10,
             ),
         ]
-        validate_observed_costs(raw, deals, magic=123, now=exit_at)
-        deals[-1].swap = -0.20
+        self.assertEqual(validate_observed_costs(raw, deals, magic=123, now=exit_at), [])
+        for observed, delta in ((-0.20, -0.10), (0.0, 0.10)):
+            deals[-1].swap = observed
+            self.assertEqual(
+                validate_observed_costs(raw, deals, magic=123, now=exit_at),
+                [
+                    dict(
+                        position_id=777,
+                        expected_swap=-0.10,
+                        observed_swap=observed,
+                        delta=delta,
+                        state="SWAP_LEDGER_DRIFT_WARN",
+                    )
+                ],
+            )
+        deals[-1].swap = float("nan")
         with self.assertRaisesRegex(ValueError, "cost_broker_deal_drift"):
             validate_observed_costs(raw, deals, magic=123, now=exit_at)
+        deals[-1].swap = -0.20
         raw["evidence"]["swap_calendar"]["document"]["days"] = {}
         with self.assertRaisesRegex(ValueError, "cost_swap_calendar_missing"):
             validate_observed_costs(raw, deals, magic=123, now=exit_at)
@@ -490,6 +505,8 @@ class CostPolicyTests(unittest.TestCase):
         self.assertFalse(check(raw))
         raw = policy_v2(NOW, broker.info)
         broker.info.swap_long = -1
+        self.assertEqual(check(raw), raw)
+        broker.info.swap_rollover3days = 3
         self.assertFalse(check(raw))
 
 

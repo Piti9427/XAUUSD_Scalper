@@ -1,5 +1,6 @@
 """R33 gold M15 sleeve: grid, pricer branches, book rules, causality and IS access."""
 
+import os
 import unittest
 
 import numpy as np
@@ -255,6 +256,7 @@ class JointContract(unittest.TestCase):
             R.member_orders, J.h1_ratio = saved
 
 
+@unittest.skipUnless(os.environ.get("XAUUSD_TEST_R33_IS") == "1", "R33 IS requires owner GO")
 class RealData(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -332,6 +334,8 @@ class RealData(unittest.TestCase):
         p = C.fill_parity()
         self.assertTrue(p["passed"], p)
 
+
+class Placebo(unittest.TestCase):
     def test_placebo_deterministic(self):
         d = np.arange(400, dtype=np.int64) * 900 * 10**9 + 1_420_070_400 * 10**9
         a = R.placebo_side(3, d)

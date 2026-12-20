@@ -1,0 +1,8 @@
+# Lessons from fix-red-tests
+
+- Separate environment failures from contract drift. A research-only interpreter lacked PyYAML and FastAPI. The CI development requirements also lacked Numba and PyArrow. Use isolated environments for both CI versions and a tracked-file checkout without local archives.
+- Test denial at the validator and the public cycle. Flat startup must remain available for reconciliation. Invalid reviews must leave the accepted digest unchanged, create a blocked audit record and reach neither broker check nor send.
+- Finite swap changes have been warnings since the recorded Demo release. Check exact deltas, journal records and cash. Exercise hard stops with unreadable rates, unsupported modes, missing calendars and excess charges.
+- Check historical pins before editing, including filename-only hashes in registrations and the `audit_code` maps. Initial edits to three R29–R31 tests were reversed and their original hashes verified. Python 3.10 support lives in test setup. The owner approved changes to the reformatted H4 test in `9b09d24`. Its October protocol pins the older bytes in `49167ac`.
+- Keep price-dependent checks outside ordinary discovery. Only the two R32 and six R33 historical tests require opt-in after owner GO. Access denial, placebo determinism and the synthetic cases run without archives.
+- A shallow checkout lacks the historical replay commit. Both full synthetic result digests were derived from `ab4916c178ffb1ca926f74ae36742fd27af3c954` and independently matched on Python 3.10 and 3.11. Regenerate only from that reference with the same three-quote fixture.
