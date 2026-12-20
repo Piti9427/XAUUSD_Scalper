@@ -2418,3 +2418,154 @@ fixed 0.01 lot, daily stops, cooldown and the 10% cap apply to all four.
 The main-window selection was ADX25 plus the 32-bar breakout. It reached
 8/25 positive exit months in the 2022–24 stress window against a 15/25 target.
 Its status is research only. [Comparison, input cutoffs and validation](docs/reviews/2026-11-20-issue35-native-entry-optimization.md).
+
+## Research addendum — Weekly Harvest R29, 19 December 2026 ICT
+
+**NO_PROMOTION.** Local backtest and historical audit only. The active Demo, its source pins,
+sizing and exits remain unchanged. See [registration](docs/research/2026-12-19/weekly-harvest-r29/PREREGISTER.md)
+and [R29 results](docs/research/2026-12-19/weekly-harvest-r29/REPORT.md).
+
+R29 tests one shared position across original-size 5751 and 0.01-lot EURUSD
+and USDJPY. Gold candidates use H1/H4/D1 information available at the start
+of the M15 signal bar. The unchanged R8 benchmark uses the original archive
+convention. FX retains R28 opening ranges, exact next observed opens and
+16 UTC flat target. GBPUSD and AUDUSD are signal-only. No order adapter.
+
+The research score averages penalties for lagged ATR14/56 deviation, friction
+relative to stop, and planned risk relative to available room. Alternatives
+add a clipped annual adjustment learned from prior settled returns in risk
+units, using isolated eligible signals or only this account's actual fills.
+Filters use no minimum, 50, or an adaptive 50–75 minimum. The first two IS
+years use fixed scores. Same-time eligibility and ranking never anticipate
+a later candidate. Only an admitted FX trade consumes the FX pacing slot.
+
+Each split starts at USD 400. The smaller of portfolio and FX room constrains
+FX. The portfolio constrains gold. Planned cost-inclusive stop loss times 1.25
+must fit a taper of 4% to 1% at 12% realized DD and remaining room above
+(1 − D) times peak. D spans 5–22%. Keep the 10% cap, daily protection, one
+loss halt per UTC day, 30-minute cooldown, native extended loss guard,
+two losses or USD 15 weekly brake, and the tested weekly lock or gold
+continuation rule. No resizing or replenishment. Measured research DD remains
+capped at 15% across all groups. Both costs include modeled swap. Intratrade
+equity and broker charge history remain unverified. Deployment stays blocked.
+
+## Research addendum — Weekly Harvest R30, 19 December 2026 ICT
+
+**NO_PROMOTION.** Historical analysis only. The [R30 registration](docs/research/2026-12-19/weekly-harvest-r30/PREREGISTER.md)
+and [results](docs/research/2026-12-19/weekly-harvest-r30/REPORT.md) preserve R29 costs,
+admission protections, UTC calendar, annual training and all qualification gates.
+The live configuration and execution contract are unchanged.
+
+On a flat account an eligible strict 5751 candidate takes precedence at the
+same executable quote. The FX quality minimum applies only to FX. An open
+position remains in force until its own exit. No preemption or forecast of
+future gold availability. The two weekly policies remain lock and gold
+continuation. FX uses fixed 0.01 lot on EURUSD and USDJPY.
+
+Priority keeps the initial FX profile. Reserve also limits FX planned risk
+to the smaller of the original allowance and 0.4 times the smaller positive
+dollar distance to the account and FX DD floors. Set the allowance to zero
+if either floor has been reached. With s = min(configured DD, 15%), use
+the larger closed drawdown across account and FX to move down one profile
+at s/3 and two at 2s/3. The profiles use SL/TP distances of 2/3, 1.5/2.25
+and 1/1.5 ATR. Stop at the tightest profile. Select once using earlier known
+settlements. No resizing, fallback order or top-up. Keep the 10% hard cap,
+daily protections, 30-minute cooldown and modeled swap in both cost cases.
+A failed IS result stays diagnostic. Reserved Joint testing requires both
+positive IS Stress blocks, all six positive standalone FX centers and native
+source parity. Missing floating DD proof keeps deployment blocked.
+
+## Research addendum — Weekly Harvest R31, 19 December 2026 ICT
+
+**NO_PROMOTION.** [Registered design](docs/research/2026-12-19/weekly-harvest-r31/PREREGISTER.md)
+and [evidence](docs/research/2026-12-19/weekly-harvest-r31/REPORT.md).
+This experiment leaves 5751 and the Selected26b8 Demo contract unchanged.
+
+R31 retains R30 Priority and Reserve. Apply the same lagged ATR14/ATR56
+regime to both priced FX pairs and all sessions. Test all observations,
+ratios below one and ratios at least one. Require EURUSD and USDJPY to
+earn positive Base and Stress center net independently before allocating
+shared FX slots. Require positive shared FX centers before IS Joint.
+Both isolated pairs must also pass the two IS Stress blocks, five Base
+scales, flat deadline and 15% closed DD tests for promotion.
+
+Track weekly realized USD separately for gold and FX. Only settlements
+known before the decision are available. Stop each sleeve at its own
+weekly net above $0.005, or stop FX alone and let gold continue. Keep
+the two shared-profit policies as controls, one common position, native
+priority at equal time, $15 weekly target, two-loss weekly halt, daily
+protection, 30-minute cooldown, 10% cost-inclusive cap, DD taper, fixed
+FX 0.01 lot, native sizing and modeled swap. Preserve the remaining
+R30 gates. No reserved combination after either pair fails its window.
+
+Neither separate policy beat 5751 in IS. The selected diagnostic missed
+the weekly, net and FX stability gates. Both pairs were profitable in
+only two of six window and cost combinations. Continuous equity DD and
+OOS native parity remain unverified. No replacement or release.
+
+## Research addendum — Weekly Harvest R32, 20 December 2026 ICT
+
+**NO_PROMOTION.** [Registered design](docs/research/2026-12-19/weekly-harvest-r32/PREREGISTER.md),
+[evidence](docs/research/2026-12-19/weekly-harvest-r32/REPORT.md) and
+[verdict](docs/reviews/2026-12-20-weekly-harvest-r32-verdict.md).
+5751 and the Selected26b8 Demo contract are unchanged.
+
+R32 tested six new strictly causal H1 FX families on EURUSD and USDJPY
+with the same rule on both pairs: 7,695 configurations, five scales,
+Base and Stress, both IS Stress blocks. GBPUSD and AUDUSD were used only
+as signal inputs because their cost and swap metadata is unverified.
+Six configurations and one ensemble passed standalone S1. None added the
+$196.41 Base / $210.18 Stress that the best gold-only Joint control
+needs to match native. The best IS Joint diagnostic earned $230.56
+against native $347.24, with at most 99/314 positive weeks. All R31
+gates stay unchanged. Reserved windows stayed sealed.
+
+The FX edge at 0.01 lot is weak: random direction produced no S1
+survivor in 10 seeds, but matched best-of-grid net in 4 of 10. Matched
+cell by cell, the effect of FX on gold net depends on the candidate:
+cfg1995 and the ensemble lowered it in most cells, while cfg5447 and
+cfg5446 raised it. The mechanism is untested. No replacement or release.
+
+## Research addendum — Weekly Harvest R33, 20 December 2026 ICT
+
+**NO_PROMOTION.** [Registered design](docs/research/2026-12-20/weekly-harvest-r33/PREREGISTER.md),
+[evidence](docs/research/2026-12-20/weekly-harvest-r33/REPORT.md) and
+[verdict](docs/reviews/2026-12-20-weekly-harvest-r33-verdict.md).
+5751 and the Selected26b8 Demo contract are unchanged.
+
+The owner chose a gold M15 complementary sleeve after R32. R33 tested
+2,688 strictly causal XAUUSD M15 configurations (MR, RSI, Asia break,
+prior-day extremes, NY continuation, squeeze) priced on the verified IS
+M1 tape with the native cost contract, five scales, Base and Stress, at
+0.01 and 0.02 lot. No configuration passed S1, so E1 failed. K1 failed
+in the wrong direction: random direction produced up to 3 S1 survivors
+(real 0) and a better best-of-grid net. Median gross net per
+configuration is negative in all six families. No Joint diagnostic cell beat native; a
+post-hoc placebo showed the Joint cell search lets random sleeves beat
+native in 3 of 10 seeds, so Joint results count only after the
+standalone and placebo gates. The verdict holds under the looser native
+risk cap as well. All R31 gates unchanged; reserved windows sealed.
+
+## Research addendum — Weekly Harvest R34, 20 December 2026 ICT
+
+**LOCKED · NO_RESULT.** [A1](docs/research/2026-12-20/weekly-harvest-r34/PREREGISTER.md)
+registers candidate vetoes G5 (lagged GVZ), P1 (published COT), P2 (lagged real
+yield) and the union of passing gates on the archived 5751 stream. News gates
+G1–G4 are diagnostic only. The independent FMS sleeve uses 144 configurations
+and the frozen R33 risk and swap-inclusive cost model. These rules exist only
+in research code.
+
+The [timestamp check](docs/research/2026-12-20/weekly-harvest-r34/LOCK.md)
+failed in 2015–18. A1.3 stopped both tracks before event alignment or
+economic evaluation. No change to 5751, Demo, execution, sizing or risk.
+Reserved windows remain sealed. [Verdict](docs/reviews/2026-12-20-weekly-harvest-r34-verdict.md).
+
+## Research addendum — Weekly Harvest R34 v2, 20 December 2026 ICT
+
+**NO_RESULT at price alignment.** The [separate registration](docs/research/2026-12-20/weekly-harvest-r34-v2/PREREGISTER.md)
+corrects only the expected first recorded minute after the daily break.
+The original tape, event mapping, strategy, swap-inclusive costs and parent lock
+remain intact. The timestamp check matched 1,229/1,230 restarts. Price QA
+failed in two of four strata before economic replay. The IS event-time offsets
+have been seen. No reserved access, promotion or Demo change follows.
+[Evidence](docs/research/2026-12-20/weekly-harvest-r34-v2/REPORT.md).
