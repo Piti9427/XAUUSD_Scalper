@@ -1,0 +1,520 @@
+{
+ "candidates": [
+  {
+   "name": "FOMC high-frequency monetary policy surprises (USMPD event-study database + Bauer-Swanson surprise series)",
+   "provider": "Federal Reserve Bank of San Francisco (Acosta, Ajello, Bauer, Loria, Miranda-Agrippino)",
+   "url": "https://www.frbsf.org/research-and-insights/data-and-indicators/us-monetary-policy-event-study-database/",
+   "frequency": "Event-level, about 8 FOMC statements a year plus press conferences and minutes. Windows: 30 min around the statement, 70 min around the press conference, 30 min around minutes.",
+   "history_start": "Not verified. The page does not state the sample start, and Figure 2 starts in 2020. The surprise measures in the file (GSS, Jarocinski-Karadi, Miranda-Agrippino-Ricco, Bauer-Swanson) are known in the literature to start in the 1990s, but confirm 2015-2020 coverage in the file README.",
+   "publication_timing": "FOMC statements come out at a fixed scheduled time, 14:00 ET since 2013 (from my own knowledge, not checked this session). The surprise is a price change from futures, OIS and Treasury quotes, so a trader can know it as soon as the window closes, about 14:20 ET for a 30-min window (-10/+20) or after the press-conference window. The FRBSF file itself is updated with a lag; the page showed 'Updated 12/10/2026'. Backtests must rebuild the surprise in real time, or treat the value as known at window end, never at FOMC 14:00.",
+   "revisions_point_in_time": "Raw surprises are price differences and should not change once the window closes. The orthogonalized Bauer-Swanson series is a residual from a full-sample regression on 6 predictors, so it has look-ahead. Use the raw series only. Not verified: whether past values change between file versions (download tag 2026-12-18); keep the vintage.",
+   "cost_license": "Free Excel/ZIP download (USMPD about 190 KB, surprises ZIP about 73 KB with R code). No license is stated on the page; cite Acosta et al. (2025), FRBSF WP 2025-30. Underlying data come from LSEG Tick History.",
+   "mechanism": "Fed policy surprises move real rates and the dollar at once. Gold pays no yield and is priced in dollars, so an unexpected easing or tightening shifts its opportunity cost and safe-haven demand. If gold keeps adjusting after the window, the sign and size of the surprise could predict gold drift and volatility from 30 minutes to several days out.",
+   "evidence": [
+    "Awartani, Hussain and Virk (2024), 'How do the gold intra-day returns and volatility react to monetary policy shocks?', International Review of Financial Analysis vol. 95 (RePEc eee/finana v95). From the abstract only: the response to easing surprises is stronger than to tightening, and gold keeps adjusting for more than 5 minutes, which the authors call short-term inefficiency. Full text not read, so methods and magnitudes are unverified. https://ideas.repec.org/a/eee/finana/v95y2024ipbs1057521924004186.html",
+    "Acosta et al. (2025), 'Financial Market Effects of FOMC Communication: Evidence from a New Event-Study Database', FRBSF WP 2025-30. This is the database documentation and does not test gold. https://www.frbsf.org/wp-content/uploads/wp2025-30.pdf",
+    "Bauer and Swanson (2023), NBER Macroeconomics Annual, the source of the surprise series hosted at https://www.frbsf.org/research-and-insights/data-and-indicators/monetary-policy-surprises/ (sample period not stated on that page)",
+    "Yale student thesis 'Gold Futures in Flux' (1993-2023) reports a two-day gold response of +1.09% per percentage point of rate surprise. It is a thesis, not peer-reviewed, and the sign convention is unverified. https://csec.yale.edu/node/81"
+   ],
+   "horizon_fit": "Good for event-conditioned trades: a known timestamp, M15 entries after the window, and holds of hours to days. The weakness is sample size: about 48 statement events (more with press conferences and minutes) in 2015-2020, so it can only work as a sparse overlay or filter, not a stand-alone weekly strategy.",
+   "is_coverage_2015_2020": true,
+   "risks": "Small event count, so it overfits easily. Placebo tests should shuffle event dates and surprise signs. The orthogonalized series has look-ahead. Gold is not in the database, so XAUUSD M1 must be aligned to the event timestamps (timezone and DST care). Unscheduled meetings in 2020 (March 3 and 15) fall outside normal times and coverage. The 2015-2020 file coverage is not verified.",
+   "family": "macro"
+  },
+  {
+   "name": "Intraday Treasury and short-rate futures (ZN/ZF/TN/ZB, ZQ Fed funds, SR3/GE) 1-minute bars",
+   "provider": "Databento (CME Globex MDP 3.0 dataset GLBX.MDP3)",
+   "url": "https://databento.com/docs/datasets/glbx-mdp3",
+   "frequency": "Tick, MBP-10 and OHLCV-1m. Before May 2017 the highest granularity is MBP-10; MBO data start May 2017.",
+   "history_start": "2010 for the GLBX.MDP3 dataset (Databento listing and a third-party guide). ZN-specific coverage from 2010 is not verified.",
+   "publication_timing": "Real-time exchange timestamps. Each 1-minute bar is known at bar close, so no publication lag beyond the bar itself. Timestamps are UTC nanoseconds; align to XAUUSD M1 broker time.",
+   "revisions_point_in_time": "Not revised as economic data. Databento has regenerated pre-May-2017 CME data with quality fixes (release notes), so record the dataset version.",
+   "cost_license": "Paid, usage-based, from about $0.50/GB (listed entry price). Per-schema ZN rates are not verified. OHLCV-1m for a handful of contracts over 2015-2020 should be small, but use the API cost endpoint before buying. Commercial license; check redistribution terms. A purchase needs owner approval.",
+   "mechanism": "Real-rate and policy-expectation shocks reach gold through Treasury and Fed funds futures. With minute data you can (a) build your own surprises for FOMC, CPI and NFP, (b) find M15 bars where rates moved but gold has not yet repriced (residual or lead-lag), and (c) use the volatility regime of rates as a filter for gold breakouts. It is the only family here that is both point-in-time and at M15 granularity.",
+   "evidence": [
+    "Databento docs: GLBX.MDP3 history since 2010; OHLCV-1m schema exists (https://databento.com/futures, https://databento.com/docs/datasets/glbx-mdp3)",
+    "A Curtin University note studies COMEX gold futures around US announcements using 30-second data; title and authors not verified (https://espace.curtin.edu.au/bitstream/handle/20.500.11937/28039/227202_227202.pdf?sequence=2)",
+    "Christie-David, Chaudhry and Koch: 15-minute gold and silver futures responses to macro releases; journal and year not verified (https://core.ac.uk/download/357567523.pdf)",
+    "I found no verified paper showing that Treasury futures lead spot gold at minute horizons outside events. Lead-lag predictability is a hypothesis to test."
+   ],
+   "horizon_fit": "Best granularity fit: exact M15 alignment and enough observations for weekly scoring. Rates and gold are priced at the same time, though, so most of the information may already be in gold by the next M15 bar.",
+   "is_coverage_2015_2020": true,
+   "risks": "Contemporaneous correlation is not predictability; a random-direction placebo may again match. Roll and front-contract stitching matter (ZN rolls quarterly). The Asian session has thin liquidity. Pre-2017 data granularity and quality differ. It costs money and needs owner approval before any purchase, and API sign-up is required (not done).",
+   "family": "macro"
+  },
+  {
+   "name": "US Treasury daily par real yield curve and nominal par yield curve (10y real yield; breakeven = nominal - real)",
+   "provider": "U.S. Department of the Treasury (input quotes collected by FRBNY)",
+   "url": "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics?data=realyield",
+   "frequency": "Daily, US business days",
+   "history_start": "Real yield curve published from 2004-01-02 with one year of back history (so from 2003). The nominal par curve goes back much further.",
+   "publication_timing": "Inputs are indicative bid quotes taken by FRBNY at about 15:30 ET. Treasury's methodology page says rates are usually posted by 18:00 ET each trading day but may be delayed. Conservative point-in-time rule: the value for day t is usable from t 18:00 ET, or from the next session open, about 23:00 UTC in EST.",
+   "revisions_point_in_time": "No revision policy is stated on the pages read. The methodology changed to monotone convex on 2021-12-06, after the in-sample window. Treasury does not offer formal vintages; fall back to ALFRED vintages of the matching H.15 series (DFII10/DGS10) to check for revisions.",
+   "cost_license": "Free; US government work (public domain). CSV/XML via the Treasury website.",
+   "mechanism": "The 10-year real yield is gold's opportunity cost, and the empirical link between them is strongly negative. Daily shifts in the real yield, or splitting a nominal move into breakeven and real parts, could act as a directional bias or regime filter for the next day's or week's gold trades: trend or mean-reversion of the real-yield change, and whether gold has lagged it.",
+   "evidence": [
+    "PIMCO 'Understanding Gold Prices': a 100 bp rise in 10y TIPS yields has historically gone with an 18% decline in inflation-adjusted gold. This is a level/contemporaneous regression, not a forecast (https://www.pimco.com/gbl/en/resources/education/understanding-gold-prices)",
+    "MNI analysis: weekly gold changes against weekly 5y TIPS changes since 2010, about -8.3% per 1 ppt; contemporaneous; paywalled, not fully verified (https://marketnews.com/falling-real-yields-have-been-supporting-gold-prices)",
+    "Treasury Interest Rate Statistics and Yield Curve Methodology pages for the 15:30 quotes and 18:00 ET posting (https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics/treasury-yield-curve-methodology)"
+   ],
+   "horizon_fit": "Coarse: one value a day, known only after the US close. It fits as a daily or weekly regime and direction filter on top of M15 entries, not as an entry trigger. Weekly scoring is compatible.",
+   "is_coverage_2015_2020": true,
+   "risks": "The evidence is contemporaneous, so the daily-lagged signal may be weak. The relationship is known to break down in some periods (2013, post-2022). The 15:30 ET snapshot already lags intraday gold by up to several hours. Posting delays mean you should use a conservative availability time. The DST shift of ET against broker time needs care.",
+   "family": "macro"
+  },
+  {
+   "name": "FRED/ALFRED DFII10 (10y TIPS yield), DGS10 and T10YIE (10y breakeven), H.15 Selected Interest Rates",
+   "provider": "Board of Governors of the Federal Reserve via FRED/ALFRED (St. Louis Fed)",
+   "url": "https://fred.stlouisfed.org/series/DFII10",
+   "frequency": "Daily",
+   "history_start": "DFII10 and T10YIE from 2003-01-02 (my knowledge, consistent with the Treasury real-curve start; the FRED page fetched did not show the start date, so this is unverified)",
+   "publication_timing": "FRED shows DFII10 last updated 2026-12-18 at 15:16 CST (16:16 ET) for the 2026-12-17 observation. In FRED the value for day t first appears about t+1 business day around 16:15 ET. T10YIE is derived from the same inputs. The same numbers are on Treasury's site about 22 hours earlier (see the Treasury candidate), so FRED is the more conservative timestamp.",
+   "revisions_point_in_time": "FRED says data are subject to revision. ALFRED keeps vintages (real-time periods), so you can enforce strict point-in-time by using the value as first published on each realtime_start date.",
+   "cost_license": "Free (FRED API key needed for API access; not requested). FRED tags the series 'Public Domain: Citation Requested'.",
+   "mechanism": "The same real-rate opportunity-cost channel as the Treasury series, plus breakevens (T10YIE) to separate inflation-hedge demand from real-rate moves. The ALFRED vintages make it the cleanest point-in-time version of this family.",
+   "evidence": [
+    "FRED DFII10 page: daily, H.15 source, last-updated timestamp, revision note (https://fred.stlouisfed.org/series/DFII10)",
+    "Same contemporaneous gold vs real-yield evidence as the Treasury candidate (PIMCO, MNI); no verified paper shows next-day predictability from these series for XAUUSD."
+   ],
+   "horizon_fit": "Daily, with roughly a 1-business-day lag: a regime or bias overlay at most, scored weekly.",
+   "is_coverage_2015_2020": true,
+   "risks": "Overlaps with the Treasury candidate; use one or the other, not both as independent sources. Lag of t+1 at 16:15 ET. Weak a-priori predictive (not just contemporaneous) power. Holiday gaps.",
+   "family": "macro"
+  },
+  {
+   "name": "CME FedWatch implied FOMC-meeting probabilities (API, extended history)",
+   "provider": "CME Group",
+   "url": "https://www.cmegroup.com/market-data/market-data-api/fedwatch-api.html",
+   "frequency": "End-of-day tier (an intraday tier may exist, not verified)",
+   "history_start": "2015, per a CME FedWatch API page search snippet ('extended history dating back to 2015'). The page timed out on direct fetch, so this is unverified. The free web tool shows only about 1 year of history per meeting.",
+   "publication_timing": "Not verified. EOD probabilities derive from 30-day Fed funds futures settlements (settlement about 14:00 CT for interest-rate futures, unverified). Treat a day's value as known only after the settlement and publication time, which needs confirming.",
+   "revisions_point_in_time": "Settlement-based values should not be revised, but CME has changed the FedWatch methodology over time (e.g., 2023 methodology article), so the history may be recomputed under the current method rather than being as-published. Unverified, and a point-in-time risk.",
+   "cost_license": "Paid; EOD tier reportedly $25/month (search snippet, unverified). Commercial license with likely redistribution limits. Sign-up required (not done).",
+   "mechanism": "Changes in market-implied odds of the next policy move reflect shifts in expected real rates and the dollar, which drive gold. A day-over-day shift in odds can lead gold repricing, especially before meetings, and pre-meeting uncertainty can predict gold volatility.",
+   "evidence": [
+    "CME FedWatch Tool User Guide: the Historical box shows one year of history per meeting with Excel downloads (https://cmegroup.com/tools-information/quikstrike/cme-fedwatch-tool-user-guide.html)",
+    "CME 2023 methodology article (https://www.cmegroup.com/articles/2023/understanding-the-cme-group-fedwatch-tool-methodology.html); not read in full",
+    "No verified study links FedWatch probability changes to future gold returns."
+   ],
+   "horizon_fit": "Daily feature for weekly-scored strategies; useful for flagging FOMC-week regimes. Too coarse for M15 triggers.",
+   "is_coverage_2015_2020": true,
+   "risks": "History start, price, timing and recompute policy are all unverified because the CME pages timed out. Paid with a license. Largely redundant with Fed funds futures (ZQ) prices from the intraday futures candidate, which are more point-in-time-transparent. Implied odds were near zero or one for long stretches of 2015-2020.",
+   "family": "macro"
+  },
+  {
+   "name": "Fed Nominal Broad Dollar Index (DTWEXBGS, H.10)",
+   "provider": "Board of Governors of the Federal Reserve via FRED/ALFRED",
+   "url": "https://fred.stlouisfed.org/series/DTWEXBGS",
+   "frequency": "Daily values, released weekly",
+   "history_start": "2006-01-02 (index Jan 2006 = 100; the start date is inferred from the index base and not shown on the fetched page, so unverified)",
+   "publication_timing": "H.10 is released weekly on Mondays at 16:15 ET with daily data through the previous Friday (federalreserve.gov H.10 page). FRED showed the last update 2026-12-14 at 15:17 CST. So the value for a Monday is not public until the following Monday 16:15 ET, a lag of up to 7 days.",
+   "revisions_point_in_time": "The Board changed the indexation of the daily broad, AFE and EME indexes effective 2019-06-24, which falls inside the in-sample window, and the current DTWEXBGS history differs from what was public in 2015-2019 (the old DTWEXB). ALFRED vintages exist and are required for point-in-time use.",
+   "cost_license": "Free; FRED tags 'Public Domain: Citation Requested'.",
+   "mechanism": "Gold is priced in dollars, so a stronger broad dollar mechanically and through demand pushes XAUUSD down.",
+   "evidence": [
+    "Fed H.10 About/Hist pages: weekly Monday 16:15 release, noon buying rates, 2019 indexation change (https://www.federalreserve.gov/releases/h10/about.htm, https://www.federalreserve.gov/Releases/H10/Hist/)",
+    "No verified study shows lagged broad-dollar index changes predicting gold at a weekly horizon."
+   ],
+   "horizon_fit": "Poor: the weekly release with up to 7 days of lag makes it stale for M15 decisions. Prior rounds already tested EURUSD/USDJPY H1 price features, which carry the same dollar information in real time without the lag.",
+   "is_coverage_2015_2020": true,
+   "risks": "Stale by release design; the 2019 rebasing is a point-in-time trap; largely redundant with FX price features that placebos already matched. Listed only for completeness; lowest priority.",
+   "family": "macro"
+  },
+  {
+   "name": "CFTC Commitments of Traders - COMEX Gold (088691), Disaggregated (managed money, producer/merchant, swap dealers) plus Legacy (non-commercial), futures-only and futures+options combined",
+   "provider": "U.S. Commodity Futures Trading Commission (CFTC)",
+   "url": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm",
+   "frequency": "Weekly (one snapshot of open interest by trader category per week)",
+   "history_start": "Legacy: decades earlier, well before 2015. Disaggregated: report published from 2009-09-04, with backfilled history to 2006-06-13 (CFTC Disaggregated Explanatory Notes). Fully covers 2015-2020.",
+   "publication_timing": "For 2015-2020 (the in-sample window), the CFTC FAQ says the standard schedule was Tuesday close-of-business positions, published Friday 15:30 ET (20:30 UTC in winter, 19:30 UTC in summer). That is after the Friday US session, so in practice the first tradable M15 bar is the Sunday/Monday open. Federal holidays delay release by 1-2 days (often to Monday 15:30 ET). CFTC says it keeps no list of historical release dates, only the latest 13 months. Older schedules have to be rebuilt from archived pages, for example the UNT web archive copy of the 2017 schedule page, or else use a conservative rule such as available from the next Monday open, or Tuesday when a holiday applies. Schedule change: a December 2026 CFTC release (Press Release 9336-26) and the current schedule page say reports now come out Wednesday 15:30 ET (Monday data) and Friday 15:30 ET (Wednesday data), starting 2026-12-16. Live/forward use will therefore not match the 2015-2020 backtest cadence.",
+   "revisions_point_in_time": "There are no ALFRED-style vintages. CFTC occasionally republishes corrected weekly figures, and the historical files reflect the corrected values, so the first-release value is not separately preserved (corrections are believed to be rare and small; not verified in detail). The disaggregated 2006-2009 backfill used current trader classifications applied retroactively (CFTC notes). That only matters before 2015, but it shows the classifications are not strictly point-in-time.",
+   "cost_license": "Free, public US government data. Downloadable from CFTC historical compressed files; Nasdaq Data Link and other mirrors exist.",
+   "mechanism": "Managed-money net length is speculative crowding. At extremes, the a-priori case is forced deleveraging (contrarian), or trend-following CTA flow continuing (momentum). The weekly change in MM net, compared with the price change over the same Tue-Tue window, separates flow-driven moves from moves without flow. Producer/merchant hedging pressure is a slower hedging-pressure premium (Keynes/Hicks normal backwardation theory). It works as a weekly regime/bias filter on the M15 strategy, for example long-only or short-only, or sizing down when crowding is extreme.",
+   "evidence": [
+    "CFTC FAQ (cftc.gov COT pages): report generally published Friday 15:30 ET using data from the preceding Tuesday; no historical list of release dates beyond 13 months (verified via search snippet).",
+    "CFTC Disaggregated Explanatory Notes: publication began 2009-09-04; history back to 2006-06-13; retroactive classification caveat (verified).",
+    "CFTC Press Release 9336-26 (Dec 2026) and Release Schedule page: move to Wed/Fri releases of Monday/Wednesday data from 2026-12-16 (verified from the cftc.gov schedule page and search snippet).",
+    "Perth Mint, 'What managed money gold positions might be telling us' (practitioner commentary): treats MM long extremes as a short-term correction risk and heavy MM shorts as a possible bottoming sign. Not peer-reviewed.",
+    "No peer-reviewed study testing weekly MM positioning against gold returns out of sample was found in this search. Academic support for gold-specific weekly predictability is unverified. General commodity hedging-pressure literature exists, but no specific citation was verified here."
+   ],
+   "horizon_fit": "Medium-good. It is a weekly, slow-moving state variable, which matches weekly scoring. It works as a regime/direction filter or sizing modifier on M15 entries, not as an intraday trigger. Strict lag: Tuesday data is usable only from the Monday after Friday's release (about 4 trading days stale).",
+   "is_coverage_2015_2020": true,
+   "risks": "The data is stale (3-day lag plus weekend). Many crowding signals are already priced in. Only about 300 weekly observations in 2015-2020, so it is easy to overfit thresholds; use pre-registered z-score/percentile rules. Without historical release dates, holiday weeks could leak information unless the rule is conservative. The 2026 cadence change breaks backtest/live parity. Gold is not in the TFF report (TFF covers financial futures; this is my understanding, not verified on this pass), so use Disaggregated plus Legacy.",
+   "family": "flows"
+  },
+  {
+   "name": "Cboe Gold ETF Volatility Index (GVZ) - 30-day implied volatility from GLD options",
+   "provider": "Cboe Global Markets (daily close mirrored free on FRED as GVZCLS)",
+   "url": "https://fred.stlouisfed.org/series/GVZCLS",
+   "frequency": "Calculated intraday by Cboe during GLD options hours. Free series is daily close (FRED GVZCLS). Intraday history available from paid vendors (for example Databento lists GVZ under DBIX indices; not checked further).",
+   "history_start": "Launched 2008-06-03 per secondary source (goldsilver.com). FRED GVZCLS index base is June 2008. The exact first FRED observation was not read directly on the page, so the start date is partly unverified. Covers 2015-2020.",
+   "publication_timing": "Real-time intraday dissemination during US options trading hours. The daily close is fixed at the end of the Cboe session, about 16:00-16:15 ET (exact close time unverified). FRED updates the next morning (page showed 'Last updated Dec 18, 2026 8:38 AM CST'). For daily-close use, value(t) can safely be used from the Asia open of t+1. The 15-second update interval is unverified.",
+   "revisions_point_in_time": "Market-derived index; effectively not revised. No vintages needed. Watch for occasional data errors or missing days on FRED.",
+   "cost_license": "Daily close free via FRED, but the data is 'Copyrighted: Citation Required' (Cboe, reprinted with permission). Fine for research; redistribution is restricted. Intraday ticks are paid.",
+   "mechanism": "Implied vol is the market's forward-looking estimate of gold variance and carries a variance risk premium. The GVZ level and its change relative to realized vol (the IV-RV spread) should predict next-day/next-week realized range, so it can drive stop/target sizing, trade filtering and position sizing at M15. GVZ spikes mark risk-off/event regimes where breakout or mean-reversion behaviour changes. The return-direction link is weaker a priori.",
+   "evidence": [
+    "Luo, Qin & Ye (2016), Finance Research Letters 19:105-111, DOI 10.1016/j.frl.2016.06.012: GVZ significantly improves next-day realized-volatility forecasts for Shanghai gold futures, out of sample; GVZ beats jumps as a predictor (verified via RePEc listing/search snippet; full text not read).",
+    "Neely (St. Louis Fed WP 2003-018): implied vol from COMEX gold futures options is a biased but informative predictor of realized gold vol (verified via search snippet).",
+    "FRED GVZCLS page: daily close, source CBOE Market Statistics, copyright/citation required (verified).",
+    "No study found that GVZ predicts gold returns (direction); return predictability is unverified."
+   ],
+   "horizon_fit": "Good for volatility, sizing and regime gating of M15 decisions; weak a priori for direction. A daily-close value lagged one day is clean point in time. Intraday GVZ would allow M15 alignment but costs money.",
+   "is_coverage_2015_2020": true,
+   "risks": "Mostly a volatility signal: it may improve risk/expectancy shape without adding directional edge, and weekly net could stay flat. It is highly collinear with realized vol already computable from gold prices, so it must beat an HAR-RV baseline built from M15/H1 gold data to count as new information. US-session close timing relative to the 24h gold market needs careful alignment. Copyright limits redistribution.",
+   "family": "flows"
+  },
+  {
+   "name": "SPDR Gold Shares (GLD) daily bullion holdings (tonnes/ounces), optionally plus iShares Gold Trust (IAU)",
+   "provider": "World Gold Trust Services / State Street (spdrgoldshares.com); BlackRock iShares for IAU",
+   "url": "https://www.spdrgoldshares.com/usa/historical-data/",
+   "frequency": "Daily (per NYSE trading day)",
+   "history_start": "GLD listed 2004-11-18. The site offers a 'Historical Archive (XLSX)'; that it covers every day since 2004 and includes a tonnes column was not confirmed without opening the file (not downloaded per instructions). IAU history is unverified.",
+   "publication_timing": "Per the spdrgoldshares.com US historical-data page, the file is 'updated between 6.00 a.m. and 6.30 a.m NYT the following day after trading'. So holdings for day t are first known around 06:30 ET on t+1. The live page also shows intraday 'AWAITING' placeholders, so the current value may appear earlier on the fund page itself (unverified).",
+   "revisions_point_in_time": "Holdings are generally not revised, but the archive gives only the final value with no publication timestamp per row. Point-in-time use must assume a t+1 06:30 ET availability rule. IAU timing is unverified.",
+   "cost_license": "Free public download from the sponsor site; standard website terms of use (license for systematic research use not reviewed).",
+   "mechanism": "Creations/redemptions reflect net Western investment demand for physical gold. Persistent inflow/outflow streaks could signal slow-moving investor demand that persists over days to weeks. Some argue it is a lagging, arbitrage-driven echo of price.",
+   "evidence": [
+    "spdrgoldshares.com US historical-data page: archive XLSX; update window 06:00-06:30 NY time the day after trading (verified via search snippet).",
+    "Deutsche Bank analysis (secondary, via Tickmill blog): Granger tests show gold price changes lead ETF flows, not the reverse. Not peer-reviewed; original not read.",
+    "Investing.com analysis, 'What do changes in GLD's bullion inventory tell us about the future gold': argues inventory changes are arbitrage-mechanical and carry no forward information. Commentary.",
+    "World Gold Council 'Gold ETF Flows' monthly reports (gold.org) are monthly aggregates, too slow for this horizon.",
+    "No peer-reviewed evidence of forward predictability found; unverified."
+   ],
+   "horizon_fit": "Medium-weak. Daily data with a t+1 morning release fits a daily/weekly bias filter, but the a-priori evidence points to price leading flows, which may make it largely redundant with gold price momentum the strategy already explored.",
+   "is_coverage_2015_2020": true,
+   "risks": "The likely result is price-to-flow causality, so it is just a lagged price-momentum proxy, a family already exhausted with random-direction placebos. No per-row publication timestamp. Archive format/columns are unverified. Small daily changes are noisy; large creations cluster around price moves.",
+   "family": "flows"
+  },
+  {
+   "name": "COMEX gold warehouse (depository) stocks - registered and eligible ounces",
+   "provider": "CME Group (daily Gold_Stocks.xls report)",
+   "url": "https://www.cmegroup.com/tools-information/lookups/advisories/market-regulation/SER-5701.html",
+   "frequency": "Daily (business days)",
+   "history_start": "CME publishes the current file daily under a fixed filename (BullionStar). An official free CME historical archive covering 2015-2020 is UNVERIFIED. Third-party MetalCharts claims total stocks back to 1992, while another of its pages says it captured daily figures only from February 2026. A clean free 2015-2020 daily history has not been confirmed.",
+   "publication_timing": "Per MetalCharts (third party, unverified against CME), CME publishes the prior business day's stocks in the afternoon, US Central Time. So stocks for day t are known around the afternoon of t+1 CT. Exact time unverified.",
+   "revisions_point_in_time": "The CME file is overwritten daily under the same filename, so CME keeps no vintages. Any history comes from third-party scrapes whose capture times are unknown, which is a serious point-in-time risk.",
+   "cost_license": "The current file is free to view on CME. Historical series come from third parties (some free, some paid); license unclear.",
+   "mechanism": "Registered stocks are deliverable supply against futures. Drawdowns or registered-to-eligible shifts signal physical tightness and delivery stress, which affects futures basis and, around delivery months, spot gold. Mostly relevant in stress episodes (for example March 2020 EFP dislocation).",
+   "evidence": [
+    "BullionStar (Ronan Manly) blog: CME uploads a daily Excel 'Gold_Stocks' file to the same public directory; CME and ICE publish end-of-day vault inventory reports (verified via search snippet).",
+    "CME advisory SER-5701: change in inventory report format for COMEX gold depository stocks (title verified; contents not read).",
+    "MetalCharts methodology page: afternoon CT publication of prior-day stocks; history-depth claims are inconsistent (third party, unverified).",
+    "No academic evidence of intraday-to-weekly predictability for gold returns found; unverified."
+   ],
+   "horizon_fit": "Weak-medium. Daily state variable with a lag of about 1 day. Signal is episodic, concentrated in delivery months and stress events; few events in 2015-2020 besides March 2020.",
+   "is_coverage_2015_2020": false,
+   "risks": "Main blocker: no verified free point-in-time 2015-2020 history (marked false because coverage is unconfirmed, not because it is known missing). Signal sparsity means very few independent events in-sample. Eligible stocks include non-deliverable metal (BullionStar argues eligible is overstated). Inventory moves are mostly structural, not tradable.",
+   "family": "flows"
+  },
+  {
+   "name": "LBMA London vault holdings (gold, end-of-month tonnes)",
+   "provider": "London Bullion Market Association (LBMA)",
+   "url": "https://www.lbma.org.uk/prices-and-data/london-vault-data",
+   "frequency": "Monthly (month-end stock)",
+   "history_start": "July 2016 (when the current set of custodians was established, per LBMA). Does NOT cover 2015 through mid-2016.",
+   "publication_timing": "Currently the 5th business day of the following month (for example June 2026 data released 2026-07-07). Silver moved to the 5th-business-day schedule around Feb 2021; gold followed later (exact switch date unverified). Earlier 2016-2020 releases had a longer lag (unverified). Exact time of day is unverified.",
+   "revisions_point_in_time": "Revision policy unverified. Release dates can be reconstructed from LBMA article dates, but that was not verified for 2016-2020.",
+   "cost_license": "Free public data on lbma.org.uk; terms not reviewed.",
+   "mechanism": "Aggregate London physical stock, including Bank of England custody. Large monthly changes reflect ETF and central-bank movements and East-West physical flows. A slow fundamental supply indicator.",
+   "evidence": [
+    "LBMA London Vault Data page: series from July 2016, month-end holdings, includes BoE gold (verified via search snippet).",
+    "LBMA article for May 2025 data, and the silver notice from Feb 2021: 5th-business-day publication (verified via snippets).",
+    "No predictive evidence at intraday-to-weekly horizons found; unverified."
+   ],
+   "horizon_fit": "Poor. Monthly data with a multi-day lag gives only about 54 observations in-sample, far too slow for M15 decisions scored weekly.",
+   "is_coverage_2015_2020": false,
+   "risks": "Fails the 2015 coverage requirement. Monthly data is too coarse, with too few observations. Largely overlaps with ETF holdings. Listed for completeness and not recommended.",
+   "family": "flows"
+  },
+  {
+   "name": "Central-bank gold reserve changes (IMF International Financial Statistics, as compiled by World Gold Council)",
+   "provider": "IMF IFS (primary); World Gold Council (gold.org) compilations",
+   "url": "https://www.gold.org/goldhub/data/gold-reserves-by-country",
+   "frequency": "Monthly (country-level reserves); WGC also produces quarterly Gold Demand Trends",
+   "history_start": "Decades of history; covers 2015-2020. Exact series start was not checked on this pass.",
+   "publication_timing": "Lagged by roughly 1-3 months through IMF IFS, with country reporting dates that differ and are not consistently documented. Exact per-value public timestamps are UNVERIFIED and hard to reconstruct, which makes strict point-in-time use very difficult.",
+   "revisions_point_in_time": "Country data are revised and back-filled; IFS vintages are not freely and easily available (unverified). Treat as not point-in-time without major reconstruction effort.",
+   "cost_license": "IMF data free with registration-free access to some views (not checked); WGC data free with site terms. Not signed up per instructions.",
+   "mechanism": "Official-sector buying (PBoC, CBRT, RBI, etc.) is a structural demand source that supported gold from about 2018 onward. It drives multi-month trends, not intraday or weekly moves.",
+   "evidence": [
+    "World Gold Council compiles central-bank reserves from IMF IFS (general knowledge; specific methodology page not fetched; unverified).",
+    "No evidence of weekly predictability found; unverified."
+   ],
+   "horizon_fit": "Very poor for M15/weekly: monthly with long, irregular, revised lags.",
+   "is_coverage_2015_2020": true,
+   "risks": "Release timestamps and revisions make look-ahead bias almost unavoidable. Too slow for this strategy. Only relevant as a long-horizon regime label. Not recommended for this round.",
+   "family": "flows"
+  },
+  {
+   "name": "FOMC scheduled-event calendar: statement, press-conference and minutes timestamps",
+   "provider": "Board of Governors of the Federal Reserve System (federalreserve.gov)",
+   "url": "https://www.federalreserve.gov/monetarypolicy/fomc_historical_year.htm",
+   "frequency": "Event-based: 8 scheduled meetings a year, minutes about 3 weeks after each, plus a few unscheduled actions",
+   "history_start": "Yearly historical pages from 1936 (verified on the index page). 2015-2020 is fully covered: yearly pages up to 2020, and fomccalendars.htm covers 2021-2027.",
+   "publication_timing": "Verified: from 13 Mar 2013, statements for all regularly scheduled meetings come out at 2:00 p.m. ET; on press-conference days the conference starts about 2:30 p.m. ET. Verified: press conferences came only after the quarterly SEP meetings (4 of 8) until 2018, then after every meeting from Jan 2019 (announced by Powell on 13 Jun 2018). Verified: minutes come out 3 weeks after the decision at 2:00 p.m. ET. Meeting dates are published about a year ahead, so a trader knows the event times beforehand. Convert ET to UTC with US DST rules: 2:00 p.m. ET is 18:00 UTC in summer and 19:00 UTC in winter. Note that HistData bars use fixed EST with no DST.",
+   "revisions_point_in_time": "Event times are never revised, so the calendar is point-in-time by construction. Unscheduled meetings (e.g., 3 Mar and 15 Mar 2020) were not known in advance and must be flagged as such. The 'surprise' size (e.g., fed-funds-futures shocks) is a separate series and is not part of this source.",
+   "cost_license": "Free; US federal government work (public domain in general; specific site terms not checked).",
+   "mechanism": "Gold has no yield, so it is priced against US real rates and the dollar. FOMC releases are the largest scheduled resolution of uncertainty about the rate path. Two angles: (a) volatility/regime: spreads widen and the M1 path is jumpy around 18:00/19:00 UTC, so the strategy can stand aside or switch to breakout mode; (b) direction: pre-announcement drift in risk assets, and gold's asymmetric reaction to dovish vs hawkish surprises. Press-conference meetings carry more information, which gives a natural 2015-2018 split (PC vs no-PC meetings).",
+   "evidence": [
+    "Lucca & Moench (2015), 'The Pre-FOMC Announcement Drift', Journal of Finance 70(1):329-371: large US equity returns in the 24h before scheduled FOMC announcements; no drift in fixed income or currencies. Gold was not tested in the abstract (verified via EconPapers / NY Fed SR512).",
+    "Boguth, Gregoire & Martineau (2019), JFQA 54(6):2327-2353: announcements with press conferences carry more price-relevant information and attention, and the market risk premium is larger on PC days (verified, abstract only).",
+    "Awartani, Hussain & Virk (2024), 'How do the gold intra-day returns and volatility react to monetary policy shocks?', International Review of Financial Analysis 95, 103486: 5-min gold futures returns and volatility react more to looser than to tighter FOMC surprises, and the adjustment lasts beyond 5 minutes, i.e. short-term inefficiency (verified, abstract only via IDEAS/RePEc).",
+    "A gold-specific pre-FOMC drift study was not found; whether one exists is unverified. A Yale student study (1993-2023) found a weak relationship (p=0.083) and is not peer-reviewed."
+   ],
+   "horizon_fit": "Strong fit for M15 decisions: the event times fall on known M15 bar boundaries (2:00 p.m. ET), and the 24h pre-drift window and the post-statement drift both span many M15 bars. Weekly scoring: about 8 statement events plus 8 minutes events per year gives roughly 96 events in 2015-2020. That is enough for a gating/volatility filter, but thin for a stand-alone directional sleeve, which would score in only about 1 week in 3.",
+   "is_coverage_2015_2020": true,
+   "risks": "Small event count (about 48 statement events in-sample), so overfitting risk is high if many windows/offsets are searched; pre-register the windows. The equity pre-FOMC drift reportedly weakened after the paper was published (unverified for 2015-2020). The DST/timezone alignment with HistData fixed-EST bars must be exact. The surprise direction needs an extra source (fed funds futures), and free intraday futures history for that is not verified. The 2020 unscheduled cuts are outliers.",
+   "family": "events"
+  },
+  {
+   "name": "BLS release schedules (Employment Situation/NFP, CPI) plus ALFRED first-release actual values",
+   "provider": "US Bureau of Labor Statistics (schedule) + St. Louis Fed ALFRED (vintages)",
+   "url": "https://www.bls.gov/schedule/2015/home.htm",
+   "frequency": "Monthly events (NFP usually the first Friday; CPI mid-month)",
+   "history_start": "BLS yearly calendars exist at bls.gov/schedule/YYYY/; the 2015 and 2016 calendars were verified to list Employment Situation at 08:30 AM, and a 2020 calendar page exists. The Employment Situation release archive goes back to 1994. ALFRED vintages for PAYEMS go back well before 2015 (a 1997 vintage example is documented on the St. Louis Fed blog). The exact first vintage for CPIAUCSL is unverified.",
+   "publication_timing": "Verified: NFP at 8:30 a.m. ET (12:30 UTC in summer, 13:30 UTC in winter); the BLS calendars state that all times are Eastern. CPI is also an 8:30 a.m. ET release (generally known; the CPI-specific calendar entry was not opened, so unverified). ALFRED records the source's actual release date for each vintage, so the first-print value is known at 8:30 ET on its vintage date. Dates are published in advance but are sometimes rescheduled (e.g., the Oct 2013 shutdown, outside the window); use the BLS revised-date notices.",
+   "revisions_point_in_time": "NFP and CPI-SA values are revised (NFP over the next 2 months plus an annual benchmark; CPI seasonal factors annually). ALFRED stores every vintage, so strict first-release values can be used. The Philadelphia Fed Real-Time Data Research Center offers alternative vintages.",
+   "cost_license": "Free; BLS data are public domain; FRED/ALFRED free with an API key (sign-up needed for API only; not done here). Check FRED terms before redistribution.",
+   "mechanism": "US labour and inflation prints move expected real rates and the USD, which are the two main short-horizon drivers of gold. The literature finds metals react quickly and significantly to 8:30 releases, with NFP the largest driver. Without consensus, the free part gives (a) exact event times for volatility gating and (b) a crude surprise proxy (first print vs trailing trend or vs the Cleveland Fed nowcast). A true surprise needs candidate 3.",
+   "evidence": [
+    "Elder, Miao & Ramchander (working paper c.2011, Colorado State; later publication venue unverified): gold, silver and copper futures react 'swiftly and significantly' to news surprises, driven mostly by 8:30 releases, especially nonfarm payrolls and durable goods; some asymmetric effects (verified via the mountainscholar PDF listing; not read in full).",
+    "Kurov, Sancetta, Strasser & Wolfe (2019), 'Price Drift before U.S. Macroeconomic News: Private Information about Public Announcements?', JFQA 54(1):449-479: E-mini S&P and 10y T-note futures drift starting about 30 min before several releases, about 40-50% of the total adjustment (drafts differ; published figure unverified). Gold was not tested.",
+    "Smales (COMEX gold, 30-second data, VAR-GARCH): significant impact of US macro news on gold market activity (seen in search snippets; exact citation and year unverified).",
+    "'How do macroeconomic news surprises affect round-the-clock price discovery of gold?', International Review of Financial Analysis vol. 78 (2021) (listing verified via IDEAS; authors and findings not read)."
+   ],
+   "horizon_fit": "Good for M15: 8:30 ET falls on an M15 boundary, and the post-release reaction and continuation run over 1-8 M15 bars. With about 12 NFP plus 12 CPI events a year (about 144 in 2015-2020), it can act as a gate or a weekly regime flag (NFP week vs non-NFP week). A pure first-print proxy is a weak directional signal without consensus.",
+   "is_coverage_2015_2020": true,
+   "risks": "Without consensus, the 'surprise' is poorly measured and the directional edge may be nil, leaving mainly a volatility gate. The ALFRED CPI vintage start and the exact release-date accuracy for 2015-2020 are unverified; spot-check them against BLS archives. Pre-release drift (Kurov et al.) means pre-event bars are already contaminated. DST alignment with fixed-EST bars must be exact.",
+   "family": "events"
+  },
+  {
+   "name": "Historical economic calendar with actual/consensus (forecast) values: ForexFactory or Investing.com style",
+   "provider": "ForexFactory (Fair Economy Inc.) / Investing.com; third-party mirrors (e.g., the Hugging Face 'Forex_Factory_Calendar' dataset 2007-2025)",
+   "url": "https://www.forexfactory.com/calendar",
+   "frequency": "Event-level, all major G10 releases with timestamps",
+   "history_start": "A Hugging Face mirror says it covers 2007-2025 (third-party claim; the official ForexFactory archive depth is unverified).",
+   "publication_timing": "Each row has a scheduled release time; 'actual' is known at that time. A key point-in-time issue: the 'forecast' shown is the site's own consensus as of release. Whether it was edited after the fact is unverified, as is whether site timestamps follow the user timezone/DST setting. Scraped times must be checked against BLS/Fed official times.",
+   "revisions_point_in_time": "'Actual' usually shows the first print, with later revisions shown as 'revised' on the next release (as described by scraper documentation; unverified). Consensus vintages are not documented, so forecast values cannot be proven point-in-time.",
+   "cost_license": "Free to view, but the license is restrictive or unclear. The mirror tells users to respect ForexFactory's Terms of Use and to avoid commercial use or redistribution; ForexFactory's own ToS was not found or read (unverified). The site uses Cloudflare. Getting bulk history means scraping or a third-party scraper (not done; would need owner approval). Bloomberg/Refinitiv consensus (the academic standard) is paid.",
+   "mechanism": "Markets react to the surprise (actual minus consensus), not the level. A standardised surprise for NFP, CPI, retail sales and ISM is the canonical predictor of short-horizon gold/USD moves in the announcement literature. It is the only free route to a signed signal, rather than just a volatility gate, for scheduled US data.",
+   "evidence": [
+    "The announcement-effect literature cited under candidates 1-2 (Elder et al.; Kurov et al. 2019; Awartani et al. 2024) uses surveyed consensus (typically Bloomberg/MMS) to define surprises (general practice; per-paper data sources not individually verified).",
+    "Hugging Face dataset card (Tropstan/Forex_Factory_Calendar): coverage 2007-2025, collected with a Selenium scraper, ToS caveat (verified via search snippet).",
+    "No paper validating ForexFactory consensus against Bloomberg consensus was found (unverified)."
+   ],
+   "horizon_fit": "Strong in principle: a signed surprise at the release bar gives a directional signal for the next 1-16 M15 bars, with many events per week across US releases, enough to score most weeks.",
+   "is_coverage_2015_2020": true,
+   "risks": "License/ToS risk (likely bars redistribution and possibly automated scraping). Consensus values may not be point-in-time, which risks look-ahead. Timezone/DST errors in scraped data. Third-party mirrors have unknown provenance. Data quality was not checked. Treat as research-only unless the license is cleared.",
+   "family": "events"
+  },
+  {
+   "name": "XAGUSD (spot silver) M1 bars, for the gold/silver ratio and silver-gold lead-lag",
+   "provider": "HistData.com (free M1, bid) with Dukascopy as cross-check",
+   "url": "https://www.histdata.com/download-free-forex-data/?/ascii/1-minute-bar-quotes",
+   "frequency": "1-minute OHLC (bid)",
+   "history_start": "XAG/USD is listed on HistData's M1 page (verified); its start year was not shown (unverified, though HistData metals generally go back before 2015). Dukascopy XAGUSD: community sources disagree (1997-08-13 vs 2003-05-05); unverified.",
+   "publication_timing": "Market prices, known in real time at bar close. HistData timestamps are 'EST without daylight saving' (UTC-5 fixed), verified on the FAQ, which is the same convention as HistData XAUUSD, so alignment with existing gold bars is trivial if the gold data also came from HistData. Bar prices are bid only.",
+   "revisions_point_in_time": "Not revised, though vendor back-fills or gap-fills are possible. Point-in-time apart from data-quality gaps; HistData notes gaps may occur.",
+   "cost_license": "Free download (paid FTP/auto-update optional). HistData states no formal license and gives no warranty ('at your own risk'). Dukascopy terms not checked.",
+   "mechanism": "Silver shares gold's monetary/real-rate drivers but has a larger industrial, risk-on beta and a thinner market. The gold/silver ratio level is claimed to mean-revert (cointegration), and silver's higher beta may make gold/silver divergences informative intraday, e.g., risk-off moves show up first as ratio spikes. A priori this is weaker than the event sources: it is still price-only data, and the earlier EURUSD/USDJPY round failed in the same way.",
+   "evidence": [
+    "Escribano & Granger (1998), Journal of Forecasting 17(2):81-107: gold-silver cointegration, bubbles and out-of-sample forecasting (citation verified; findings not read).",
+    "'The gold-silver spread: Integration, cointegration, predictability, and ex-ante arbitrage', Journal of Futures Markets 14(6) (1994) (listing verified on IDEAS; findings not read).",
+    "Silver Institute 2026 report: the ratio is mean-reverting by Johansen test 1970-2026 (industry, not peer-reviewed; evidence is about the level, not predictability of gold returns).",
+    "No peer-reviewed evidence was found that the ratio predicts intraday or weekly gold returns (unverified)."
+   ],
+   "horizon_fit": "Mechanically easy (same M1/M15 grid). Ratio mean reversion is a multi-week-to-months effect in the literature, so it fits a weekly regime filter better than M15 entries. Intraday lead-lag is speculative.",
+   "is_coverage_2015_2020": true,
+   "risks": "High prior risk of repeating the placebo-matching failure seen with FX cross features: it is again a price-derived feature from a highly correlated market. The XAG M1 start date and gap density are unverified. Bid-only bars and thin overnight liquidity in silver add noise. The ratio's mean reversion is slow and may not pay within a week.",
+   "family": "events"
+  },
+  {
+   "name": "US equity index and dollar index M1: SPX/USD and UDX/USD (HistData) or USA500.IDX (Dukascopy)",
+   "provider": "HistData.com (SPX/USD, NSX/USD, UDX/USD listed); Dukascopy (USA500.IDX/USD, DOLLAR.IDX/USD, USTBOND.TR/USD)",
+   "url": "https://www.histdata.com/download-free-forex-data/?/ascii/1-minute-bar-quotes",
+   "frequency": "1-minute OHLC",
+   "history_start": "HistData lists SPX/USD, NSX/USD and UDX/USD (verified), but gives no description or start dates (unverified; a third-party mirror suggests spxusd and udxusd exist in its M1 archive). Dukascopy per community/Tickstory tables (unverified): USA500.IDX from about 2011-09-19, which covers 2015-2020; DOLLAR.IDX from about 2017-12-01 and USTBOND.TR from about 2018-01-04, which do NOT cover 2015-2017.",
+   "publication_timing": "Real-time market prices; HistData uses fixed EST, no DST (verified). Dukascopy timestamps are UTC (generally known; unverified here).",
+   "revisions_point_in_time": "Not revised; vendor CFD/index quotes may contain synthetic out-of-hours pricing (unverified).",
+   "cost_license": "Free; HistData has no formal license (verified, no-warranty statement). Dukascopy free historical feed; terms not checked (unverified).",
+   "mechanism": "Risk-on/risk-off (equities) and the broad USD (DXY) are a-priori drivers of gold. The equity pre-FOMC drift (Lucca-Moench) and pre-macro drift in E-mini (Kurov et al.) suggest equity M1 data could flag event-driven risk sentiment before gold reacts. A US10Y futures proxy would track real rates, gold's main driver, but free M1 history covering 2015 was not found.",
+   "evidence": [
+    "Lucca & Moench (2015), JF 70(1): pre-FOMC drift in the S&P 500 (verified).",
+    "Kurov et al. (2019), JFQA 54(1): pre-announcement drift in E-mini S&P and 10y T-note futures (verified).",
+    "No source was found showing equity- or DXY-M1 lead-lag on spot gold over 2015-2020 (unverified)."
+   ],
+   "horizon_fit": "Same M1/M15 grid. Best used as a conditioning variable around scheduled events (candidates 1-2) rather than as a continuous rule-search feature, which would repeat the failed cross-asset price search.",
+   "is_coverage_2015_2020": true,
+   "risks": "The free US10Y/DXY M1 history does not cover 2015-2017 (Dukascopy dates as reported by third parties), so the real-rate channel is untestable in-sample from free sources. What the HistData SPX/UDX series actually track and how complete they are is undocumented. It is again price-only data with a high chance of placebo-level results. CFD index quotes outside cash hours may be synthetic.",
+   "family": "events"
+  },
+  {
+   "name": "ECB monetary-policy decision calendar (decision and press-conference timestamps)",
+   "provider": "European Central Bank (ecb.europa.eu)",
+   "url": "https://www.ecb.europa.eu/press/pr/date/2022/html/ecb.pr220627~73acedf868.en.html",
+   "frequency": "Event-based, about 8 meetings a year",
+   "history_start": "ECB press-release archives cover the whole 2015-2020 window (archive start not explicitly verified, but ECB decisions since 1999 are public).",
+   "publication_timing": "Verified: decisions were published at 13:45 CET and the press conference began at 14:30 CET until the change effective 21 Jul 2022 (14:15 decision / 14:45 press conference / 15:00 documents). For 2015-2020 the old times apply throughout. Convert CET/CEST to UTC with EU DST rules: 13:45 CET is 12:45 UTC in winter and 11:45 UTC in summer. Meeting dates are pre-announced.",
+   "revisions_point_in_time": "Event times are not revised, so point-in-time by construction. The surprise measure would need the free Euro Area Monetary Policy Event-Study Database (Altavilla et al.; not verified here).",
+   "cost_license": "Free; ECB reuse permitted with source attribution (general ECB policy; not verified for this page).",
+   "mechanism": "ECB surprises move EURUSD, the largest DXY weight, and so move USD-priced gold through the dollar channel. Volatility and spreads rise around 13:45/14:30 CET. A priori the effect on gold is weaker and indirect compared with the FOMC; best used as a secondary event gate.",
+   "evidence": [
+    "ECB press release, 27 Jun 2022: decision time moved from 13:45 to 14:15 CET and press conference from 14:30 to 14:45 CET, from 21 Jul 2022 (verified).",
+    "No study of ECB announcement effects on spot gold intraday was found (unverified)."
+   ],
+   "horizon_fit": "Fine for M15 gating: 13:45 and 14:30 CET are on M15 boundaries. Too few events (about 48 in-sample) and too indirect a mechanism to support a directional sleeve under weekly scoring.",
+   "is_coverage_2015_2020": true,
+   "risks": "Weak a-priori link to gold; small sample; DST alignment (EU and US DST switch on different dates, which creates 1-hour mismatches in March/October against fixed-EST bars). Likely useful only as part of a combined 'scheduled-event' volatility gate with candidates 1-2.",
+   "family": "events"
+  }
+ ],
+ "verdict": {
+  "verdicts": [
+   {
+    "name": "FOMC high-frequency monetary policy surprises (USMPD event-study database + Bauer-Swanson surprise series)",
+    "keep": true,
+    "causality_issues": "The surprise is measured over -10/+20 min (statement) and a 70-min press-conference window. Any gold position has to start after the window closes, or it is look-ahead. The window-end time for press conferences must come from the USMPD docs, not be assumed. The orthogonalized Bauer-Swanson series regresses on six predictors, and the FRBSF page does not say whether the regression is full-sample or rolling. Treat it as look-ahead and use only raw surprises. Fix the sign mapping a priori (hawkish = gold short). Do not fit it.",
+    "fact_errors": "Coverage is now VERIFIED from WP 2025-30 (PDF text). Statements: every meeting since 1994. Minutes: from 2001. Press conferences: 2011-2024. Unscheduled meetings and calls are included, so March 2020 is covered, which contradicts the candidate's 'outside coverage' risk. The statement window is -10/+20 min (verified). Underlying data come from LSEG Tick History (verified). Assets: money-market futures, OIS, Treasury/TIPS, US stock indices, dollar FX. No gold (verified). License: none stated on the page. The Bauer-Swanson page gives no sample dates, and 1988-2019 was not verified. Awartani, Hussain & Virk (2024) IRFA 95:103486 is verified at abstract level only.",
+    "edge_plausibility": "This is the only candidate with a signed, point-in-time, free policy surprise and a published gold-specific result: gold keeps adjusting for more than 5 min after FOMC shocks, more strongly for easing (Awartani et al., abstract). Against it, adjustment that lasts beyond 5 min is not the same as M15-plus drift big enough to clear 0.34 per trade. In 2015-2020 there are about 48 statements, about 32 press conferences and about 48 minutes, so it fires in roughly 1 week in 3 at most. It works as an overlay only, and weekly net will be dominated by the incumbent. The placebo is shuffled event dates plus sign-flipped surprises, scored on event weeks only.",
+    "score": 7
+   },
+   {
+    "name": "Intraday Treasury and short-rate futures (ZN/ZF/TN/ZB, ZQ Fed funds, SR3/GE) 1-minute bars",
+    "keep": true,
+    "causality_issues": "Rates and gold are repriced at the same time. Contemporaneous co-movement does not show that rates lead gold. Lead-lag rules at M15 outside events are exactly the kind of cross-asset price search that the random-direction placebos already matched on FX. The useful causal use is narrower: the ZN/ZQ move in a 1-5 minute window after 08:30/14:00 ET is a market-implied surprise that is known at window close. That gives a signed surprise for CPI/NFP without any consensus data.",
+    "fact_errors": "Start date VERIFIED as 2010-06-06, from Databento's 'CME history extended to 2010' blog and release notes of 2024-12-03. The pre-May-2017 data were backfilled from CME DataMine legacy FIX/FAST. In that period ts_event/ts_recv come from tag 52 (SendingTime) because tag 60 was less precise. That is a small point-in-time nuance for 1-minute bars before 2017, not fatal. Databento regenerated pre-2017 data and fixed empty days (2010-09-13, 2010-11-17, 2012-07-19, 2017-03-13), so pin the dataset version. Per-schema ZN pricing remains unverified. The Christie-David/Chaudhry/Koch citation is now verified: Journal of Economics and Business 52(5):405-421, 2000, sample 1992-1995, gold futures respond to CPI and capacity utilization. The Curtin note's title and authors remain unverified.",
+    "edge_plausibility": "This has the most information content and the right granularity, but it is paid and needs owner approval before any purchase or sign-up. As a continuous lead-lag feature it is likely priced within the next M15 bar, and the prior is placebo-level. As a market-implied surprise generator for about 250 US macro and FOMC events a year, it fires often enough to touch most weeks. Smales & Yang (2015, IRFA 41) found that gold futures absorb most macro news within about 90 seconds, so direction-after-release edge is still doubtful once the 0.34 cost is paid.",
+    "score": 6.5
+   },
+   {
+    "name": "US Treasury daily par real yield curve and nominal par yield curve (10y real yield; breakeven = nominal - real)",
+    "keep": false,
+    "causality_issues": "All the evidence is contemporaneous: gold falls when real yields rise on the same day or week. A daily value known after 18:00 ET, used for next-day or next-week M15 trades, needs real-yield momentum or a gold catch-up lag, and neither has been shown.",
+    "fact_errors": "Verified: FRBNY indicative quotes at about 15:30 ET. Treasury says rates are 'usually' posted by 18:00 ET, not guaranteed. The move to monotone convex took effect 2021-12-06. The Treasury real-yield page also flags a series break attributed to a methodology update (details not retrieved). There are no vintages, and no per-day posting timestamps were found.",
+    "edge_plausibility": "Duplicates the FRED/ALFRED candidate with weaker point-in-time guarantees: no vintages, posting may be delayed, and there is a flagged series break. Drop it in favour of ALFRED and use Treasury only as a cross-check.",
+    "score": 3
+   },
+   {
+    "name": "FRED/ALFRED DFII10 (10y TIPS yield), DGS10 and T10YIE (10y breakeven), H.15 Selected Interest Rates",
+    "keep": true,
+    "causality_issues": "Same contemporaneous-only evidence as the Treasury candidate. ALFRED realtime_start is a date, not a timestamp, so availability must be fixed by rule at t+1 about 16:15 ET or the next Asia open. The 15:30 ET snapshot means gold has already traded on the information for hours before the value is usable. That favours redundancy with gold's own price path.",
+    "fact_errors": "The 2003-01-02 start date is still unverified. The FRED last-updated stamp of 15:16 CST was not re-checked this session. No paper was found showing that lagged DFII10 or T10YIE predicts gold, and none is claimed. The PIMCO and MNI figures are contemporaneous level/change regressions, not forecasts (agreed).",
+    "edge_plausibility": "Weak a priori as a directional source. One value a day lagged about 1 day gives at most a weekly bias or regime flag, for example the sign of the 5-day change in real yields. It is free, the cleanest point-in-time member of the family, and cheap to test, but the expected result is placebo-level because the information is in gold's price by the time it is usable. Keep it as a low-cost regime control, not a primary hypothesis.",
+    "score": 4.5
+   },
+   {
+    "name": "CME FedWatch implied FOMC-meeting probabilities (API, extended history)",
+    "keep": false,
+    "causality_issues": "The probabilities are a nonlinear transform of ZQ settlements. Any information they carry is in ZQ, which is more transparent. If CME recomputed history under its current method, the series is not as-published.",
+    "fact_errors": "The CME API page claims 'extended history dating back to 2015' for the EOD tier at $25/month (single page, unconfirmed). The EOD API updates at 01:45 UTC on business days (CME API docs), so a day's value is usable from the Asia open of t+1. The intraday 60-second product's history starts 2025-11-01, so there is no intraday coverage of 2015-2020. Whether history was recomputed under the current method is still unverified. Paid, with sign-up and OAuth entitlement.",
+    "edge_plausibility": "Redundant with ZQ futures, paid, with an unknown recompute policy, and probabilities sat near 0 or 1 for long stretches of 2015-2020. Drop.",
+    "score": 2
+   },
+   {
+    "name": "Fed Nominal Broad Dollar Index (DTWEXBGS, H.10)",
+    "keep": false,
+    "causality_issues": "Released weekly with up to 7 days of lag. By the time it is public, the dollar information is fully in EURUSD/USDJPY and in gold.",
+    "fact_errors": "A FRED snapshot shows the 2026-12-11 (Fri) value updated 2026-12-14 (Mon), consistent with the weekly Monday release. The 2006-01-02 start is inferred from the Jan 2006=100 base and not verified. The 2019 indexation change was claimed but not re-verified this session.",
+    "edge_plausibility": "Stale by design, with a mid-sample rebasing trap, and it duplicates FX features that already failed the placebo test. Drop.",
+    "score": 1
+   },
+   {
+    "name": "CFTC Commitments of Traders - COMEX Gold (088691), Disaggregated (managed money, producer/merchant, swap dealers) plus Legacy (non-commercial), futures-only and futures+options combined",
+    "keep": true,
+    "causality_issues": "Tuesday positions released Friday 15:30 ET are about 4 trading days stale at the first usable bar (Sunday/Monday open). Changes in managed-money net length are largely a response to the same week's price moves (trend-following), so a COT signal may just proxy lagged price momentum, a family the placebos already matched. Holiday weeks need a conservative availability rule, for example Tuesday of the following week, because CFTC keeps no historical release-date list.",
+    "fact_errors": "Verified: the FAQ says data are as of Tuesday close and 'generally' released Friday 15:30 ET. Federal holidays delay release by 1-2 days. CFTC keeps no historical release-date list beyond 13 months. Archived schedules exist (UNT web archive for 2012 and 2017 copies). Verified: Press Release 9336-26 moves releases to twice weekly (Monday data on Wednesday, Wednesday data on Friday, both 15:30 ET) from 2026-12-16, so the live cadence will not match the backtest. The claim that the Disaggregated backfill used current classifications was not re-checked this session. No peer-reviewed gold-specific out-of-sample evidence was found (agreed).",
+    "edge_plausibility": "A slow weekly state variable that matches weekly scoring, with about 313 observations. Plausible only as a pre-registered extreme-percentile filter (long-only/short-only or size-down), not as a trigger. The prior edge is small and crowding extremes are rare, so few independent episodes fall in-sample. The placebo is a block-shuffled COT series. It is free and point-in-time if a conservative release rule is used.",
+    "score": 5
+   },
+   {
+    "name": "Cboe Gold ETF Volatility Index (GVZ) - 30-day implied volatility from GLD options",
+    "keep": true,
+    "causality_issues": "It forecasts variance, not direction. Any weekly-net gain must come from sizing, stop/target scaling or standing aside, so the test must isolate that. It must beat an HAR-RV baseline built from XAUUSD M1/M15, or it adds nothing new. The close is fixed in the US afternoon, so value(t) can be used only from the t+1 Asia open.",
+    "fact_errors": "Verified: the ALFRED observation period starts 2008-06-03. FRED units are Index Jun 2008=100, daily close, source Cboe, 'Copyrighted: Citation Required'. Verified: Luo, Qin & Ye (2016) FRL 19:105-111, DOI 10.1016/j.frl.2016.06.012, find that GVZ improves next-day RV forecasts for Shanghai gold futures in and out of sample and beats jumps (abstract). That market is not spot XAUUSD. Still unverified: the 15-second update interval, the exact index close time, and the Neely WP 2003-018 claims (not re-checked).",
+    "edge_plausibility": "The a priori case is strong for volatility timing (variance risk premium, verified forecasting content). The a priori case for direction is weak. If the incumbent's weekly losses concentrate in vol spikes, a GVZ or IV-RV gate could improve weekly net without a directional edge. It fires every day, so sample size is fine. Collinearity with realized vol is the main risk.",
+    "score": 5
+   },
+   {
+    "name": "SPDR Gold Shares (GLD) daily bullion holdings (tonnes/ounces), optionally plus iShares Gold Trust (IAU)",
+    "keep": false,
+    "causality_issues": "Creations and redemptions come from authorized-participant arbitrage after price moves, so the flow follows price. Using it means reusing lagged price momentum, a family already exhausted.",
+    "fact_errors": "Verified on the spdrgoldshares Japan/English historical page: 'Updated between 6.00 a.m. and 6.30 a.m NYT next day'. A Historical Archive (XLSX) link exists. Archive columns and depth are unverified. Neither State Street nor WGTS warrants timeliness or accuracy. There is no per-row publication timestamp. The Deutsche Bank Granger result is secondary and unverified.",
+    "edge_plausibility": "Price-to-flow causality makes this a noisy lagged price proxy. It will very likely match a random-direction placebo. Drop.",
+    "score": 2
+   },
+   {
+    "name": "COMEX gold warehouse (depository) stocks - registered and eligible ounces",
+    "keep": false,
+    "causality_issues": "The signal is episodic (delivery stress) and the inventory changes are mostly structural. There are no vintages, because the file is overwritten daily under the same name.",
+    "fact_errors": "No free official history for 2015-2020 is verified. Third-party scrapes have unknown capture times, and the MetalCharts history claims are inconsistent. The publication time of day is unverified.",
+    "edge_plausibility": "Fails point-in-time provability and coverage. Only one real stress episode (March 2020) in-sample. Drop.",
+    "score": 1
+   },
+   {
+    "name": "LBMA London vault holdings (gold, end-of-month tonnes)",
+    "keep": false,
+    "causality_issues": "Monthly aggregate stock data. Any link to weekly gold direction runs through ETF and central-bank flows that are better observed elsewhere.",
+    "fact_errors": "Verified: the series starts July 2016 and is published on the 5th business day, one month in arrears. So it fails 2015 to mid-2016 coverage. The release lag before 2021 is unverified.",
+    "edge_plausibility": "About 54 monthly observations, missing 2015, far too slow for M15/weekly. Drop.",
+    "score": 0.5
+   },
+   {
+    "name": "Central-bank gold reserve changes (IMF International Financial Statistics, as compiled by World Gold Council)",
+    "keep": false,
+    "causality_issues": "Release timing is irregular and country-specific, and the data are back-filled and revised. Look-ahead is nearly unavoidable.",
+    "fact_errors": "Nothing verified this session. Publication timestamps and vintage availability remain unverified (agreed with the candidate's own caveats).",
+    "edge_plausibility": "Multi-month structural demand with no reconstructable point-in-time history. Not usable for weekly scoring. Drop.",
+    "score": 0.5
+   },
+   {
+    "name": "FOMC scheduled-event calendar: statement, press-conference and minutes timestamps",
+    "keep": true,
+    "causality_issues": "Clean point-in-time event times, but the calendar alone carries no sign. Direction needs the USMPD or futures surprise. Unscheduled 2020 actions must be flagged as not known in advance and excluded from ex-ante gates.",
+    "fact_errors": "Verified: the Fed announced 2013-03-13 that statements would be released at 2:00 p.m. ET, first applied 2013-03-20, with press conferences about 2:30 p.m. Verified: on 2018-06-13 Powell announced press conferences at every meeting from January 2019, the first on 2019-01-30. Boguth, Gregoire & Martineau, JFQA 54(6):2327-2353 (2019), verified at abstract level. Lucca & Moench (2015) is cited correctly. CONTRADICTED: the candidate says drift weakening is 'unverified for 2015-2020'. Kurov, Wolfe & Gilbert (2021), Finance Research Letters 40, DOI 10.1016/j.frl.2020.101781, report that the equity pre-FOMC drift essentially disappeared after 2015, with and without press conferences. That covers the whole in-sample window. HistData fixed-EST is supported only by a third-party wrapper README (see the XAGUSD verdict).",
+    "edge_plausibility": "The directional pre-FOMC drift angle is effectively refuted for 2015-2020 (equities), and no gold drift study exists. Its realistic value is as a pre-registered stand-aside or vol-mode gate around about 96 events (statements plus minutes), tested as a counterfactual on the incumbent's trades in event windows against shuffled-date placebos. Low cost, low overfitting surface if the windows are fixed in advance.",
+    "score": 6
+   },
+   {
+    "name": "BLS release schedules (Employment Situation/NFP, CPI) plus ALFRED first-release actual values",
+    "keep": true,
+    "causality_issues": "First print minus trailing trend is not a surprise. The market prices against consensus, so the sign proxy is mostly noise. Pre-release drift (Kurov et al.) means bars before the event are already contaminated. ALFRED gives the date of the first print, and the 08:30 ET time must come from the BLS calendar.",
+    "fact_errors": "Venue now VERIFIED: Elder, Miao & Ramchander, Journal of Banking & Finance 36(1):51-65 (2012), DOI 10.1016/j.jbankfin.2011.06.007. Intraday 2002-2008 sample, gold/silver/copper react swiftly to 8:30 news, NFP and durable goods largest. Verified: Kurov, Sancetta, Strasser & Wolfe, JFQA 54(1):449-479 (2019). E-mini and 10y T-note futures, 2008-2014, drift about 40% of the total adjustment starting about 30 min before release. Gold not studied. The IRFA 78 (2021) 'round-the-clock price discovery of gold' listing is verified (DOI 10.1016/j.irfa.2021.101893), findings unread. New contrary evidence: Smales & Yang (2015), IRFA 41, report that gold futures complete most of the reaction within about 90 seconds. The CPIAUCSL first-vintage date remains unverified.",
+    "edge_plausibility": "Gold's reaction completes within minutes, so post-release continuation over 1-8 M15 bars is unlikely to clear 0.34 per trade without a true surprise. Use it as an event gate (about 144 NFP+CPI events in-sample, touching most months) and pair it with a market-implied surprise from rates futures if direction is wanted. Free and point-in-time.",
+    "score": 5.5
+   },
+   {
+    "name": "Historical economic calendar with actual/consensus (forecast) values: ForexFactory or Investing.com style",
+    "keep": false,
+    "causality_issues": "Consensus values have no documented vintage and may have been edited after the fact. Site timestamps depend on timezone settings. Using them in a backtest risks look-ahead that cannot be ruled out.",
+    "fact_errors": "Not re-verified this session: the Hugging Face mirror's 2007-2025 coverage claim and the ForexFactory ToS. The claim that announcement papers use Bloomberg/MMS consensus is general practice, not checked per paper.",
+    "edge_plausibility": "Fails the strict point-in-time requirement because consensus cannot be proven as-of-release, and the license and scraping risk is unresolved (scraping would also need owner approval). Smales & Yang's ~90-second absorption also caps the directional value. A market-implied surprise from the 1-minute move in rates futures is the point-in-time substitute. Drop.",
+    "score": 2.5
+   },
+   {
+    "name": "XAGUSD (spot silver) M1 bars, for the gold/silver ratio and silver-gold lead-lag",
+    "keep": false,
+    "causality_issues": "Price-only data from a market highly co-integrated with gold, in the same family as the FX cross features that random-direction placebos matched. Ratio mean reversion is multi-month.",
+    "fact_errors": "The claim 'EST without daylight saving, verified on the FAQ' is wrong as stated: histdata.com/faq returned HTTP 404 this session. The convention is confirmed only by a third-party wrapper README (philipperemy/fx-1-minute-data). Escribano & Granger (1998) J. Forecasting 17(2):81-107 is verified. It finds gold-silver cointegration in 1971-1995 monthly data, but dependence weakened out of sample, which argues against the mechanism. The XAG M1 start date remains unverified.",
+    "edge_plausibility": "High prior of placebo-level results, with weak out-of-sample evidence even for the level relationship. Drop.",
+    "score": 2
+   },
+   {
+    "name": "US equity index and dollar index M1: SPX/USD and UDX/USD (HistData) or USA500.IDX (Dukascopy)",
+    "keep": false,
+    "causality_issues": "Price-only cross-asset data again. The equity pre-FOMC drift that motivated it disappeared after 2015 (Kurov, Wolfe & Gilbert 2021). CFD quotes outside cash hours may be synthetic.",
+    "fact_errors": "Lucca & Moench and Kurov et al. are cited correctly, but neither covers gold, and the pre-FOMC drift is contradicted for 2015+. Free DOLLAR.IDX and USTBOND coverage begins after 2017 (third-party tables, unverified), so the real-rate channel cannot be tested in-sample from these sources. HistData SPX/UDX series content is undocumented.",
+    "edge_plausibility": "Repeats the failed cross-asset search, and its event-conditioning motivation is refuted for the window. Drop.",
+    "score": 2
+   },
+   {
+    "name": "ECB monetary-policy decision calendar (decision and press-conference timestamps)",
+    "keep": false,
+    "causality_issues": "Effect on gold is indirect, through EURUSD. EU and US DST switch on different dates, which creates 1-hour mismatches against fixed-EST bars in March and October.",
+    "fact_errors": "The 2022 time change (13:45/14:30 CET until 21 Jul 2022) was not re-verified this session but is plausible. No study of the gold reaction to ECB decisions was found.",
+    "edge_plausibility": "About 48 in-sample events with an indirect mechanism. At most, add it to a combined scheduled-event stand-aside gate with FOMC and BLS. It does not justify its own hypothesis. Drop as a standalone.",
+    "score": 2.5
+   }
+  ],
+  "ranking_note": "Ranking of kept candidates: (1) USMPD raw surprises, (2) Databento rates futures, (3) FOMC calendar, (4) BLS+ALFRED, (5) GVZ and CFTC COT (tied), (6) FRED/ALFRED real yields.\n\n1. **USMPD raw surprises.** Free, signed, point-in-time at window close. Coverage is now verified from the WP text: statements since 1994, minutes since 2001, press conferences 2011-2024, unscheduled meetings included.\n2. **Databento rates futures.** This is the only point-in-time route to market-implied surprises for CPI/NFP. It needs owner approval before any purchase or sign-up. Before May 2017, timestamps are SendingTime (tag 52).\n3. **FOMC calendar.** Use it only as a gate. The directional pre-FOMC drift is contradicted for 2015-2020 by Kurov, Wolfe & Gilbert (2021).\n4. **BLS+ALFRED.** Also a gate. Smales & Yang (2015) find that gold absorbs macro news in about 90 seconds.\n5. **GVZ and CFTC COT.** GVZ is for volatility and sizing only and must beat HAR-RV built from gold M1. COT is a weekly state variable and needs a conservative release-date rule.\n6. **FRED/ALFRED real yields.** Free, cheap control, weak prior. Drop the Treasury curve as a duplicate with weaker point-in-time guarantees.\n\nDropped:\n- FedWatch: redundant with ZQ futures, paid, no intraday data before 2025-11.\n- DTWEXBGS and GLD holdings: stale data or price-led flows.\n- COMEX stocks, LBMA and IMF reserves: fail point-in-time or coverage.\n- ForexFactory: consensus values cannot be shown to be point-in-time, and the license is unclear.\n- XAGUSD and SPX/UDX: price-only data that repeats the placebo-matched family. The HistData timezone was not verified on the FAQ (the FAQ returned 404).\n- ECB: indirect effect on gold.\n\nRealistic outcome: this round will most likely produce an event or volatility gate, not a new directional edge. Event sources fire in only about 1 week in 3, so weekly net will stay dominated by the incumbent. Score event overlays on event weeks with shuffled-date and sign-flip placebos, and pre-register the windows and the sign mapping before looking at the data."
+ }
+}

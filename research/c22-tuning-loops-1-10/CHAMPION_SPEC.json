@@ -1,0 +1,243 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at_utc7": "2026-12-19T15:45:00+07:00",
+  "status": "FROZEN_OFFLINE_CHAMPION_READY_FOR_SHADOW",
+  "do_not_touch_live_vm_without_approval": true,
+  "live_vm_reminder": "Exness c22-demo account renewal due ~2026-12-23 06:17 ICT (UTC+7); never modify VM without explicit written approval.",
+  "champions": {
+    "primary_runner": {
+      "id": "L78_Runner_Hygiene_S4_House225",
+      "signal_core": "L78_Runner_Hygiene",
+      "sizing_engine": "S4_House225",
+      "sleeves": [
+        {
+          "id": "XAU",
+          "symbol": "XAUUSD",
+          "engine": "Native_5751",
+          "params": {
+            "sl_scale": 1,
+            "be_b": 0.75,
+            "tk": 1.5,
+            "tst_b": 96
+          },
+          "filters": {
+            "skip_wed_18_21_utc_buy": true,
+            "skip_fri_gte_15_utc_all": true
+          },
+          "exit": {
+            "mode": "runner",
+            "p_frac": 0
+          },
+          "weight": 1
+        },
+        {
+          "id": "EU",
+          "symbol": "EURUSD",
+          "engine": "Loop3_EngA",
+          "filters": {
+            "skip_hours_utc": [
+              7,
+              8,
+              9,
+              10,
+              11
+            ]
+          },
+          "exit": {
+            "mode": "runner",
+            "p_frac": 0
+          },
+          "weight": 1
+        },
+        {
+          "id": "UJ",
+          "symbol": "USDJPY",
+          "engine": "Loop4_FX1_LongOnly",
+          "filters": {
+            "skip_hours_utc": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "exit": {
+            "mode": "fixed_tp",
+            "fixed_tp_rr": 2
+          },
+          "weight": 1
+        }
+      ],
+      "verified_metrics_1r": {
+        "is_2011_2019": {
+          "calmar_r": 2.93
+        },
+        "oos_2020_2026": {
+          "n": 320,
+          "wr_pct": 39.38,
+          "er_base": 0.5094,
+          "er_s15": 0.4516,
+          "er_s20": 0.4002,
+          "max_dd_r": 7.25,
+          "total_r": 163.02,
+          "calmar_r": 22.48,
+          "t_stat": 5.72,
+          "max_loss_streak": 8,
+          "pos_weeks_pct": 25.7,
+          "rolling_2y_s15_pass": "4/4",
+          "rolling_2y_s20_pass": "4/4"
+        }
+      },
+      "verified_metrics_dollar_5k": {
+        "is_2011_2019": {
+          "cagr_pct": 6.74,
+          "max_dd_pct": 18.12,
+          "cagr_dd": 0.37,
+          "ulcer": 8.34
+        },
+        "oos_2020_2026_s4_default": {
+          "end_eq": 57854.79,
+          "cagr_pct": 42.82,
+          "max_dd_pct": 9.6,
+          "cagr_dd": 4.46,
+          "ulcer": 3.45,
+          "s15_end_eq": 41841.27,
+          "s15_cal": 3.37,
+          "s20_end_eq": 30082.86,
+          "s20_cal": 2.31,
+          "mc_dd95_pct": 17.29,
+          "mc_cal50": 3.76,
+          "p_beat_s0_cal_pct": 87.3,
+          "p_lower_dd_vs_s0_pct": 100
+        },
+        "oos_2020_2026_dd_matched_to_s0_13_72pct": {
+          "end_eq": 188938.13,
+          "cagr_pct": 69.68,
+          "max_dd_pct": 13.76
+        },
+        "causal_truncation_2022_06_01": {
+          "checked_trades": 117,
+          "diff": 0
+        }
+      }
+    },
+    "high_wr_variant": {
+      "id": "L78_HighWR_H3_Hyg_S4_House225",
+      "signal_core": "L78_HighWR_H3_Hyg",
+      "sizing_engine": "S4_House225",
+      "differences_from_primary": {
+        "XAU_exit": {
+          "p_frac": 0.25,
+          "p_trig": 1,
+          "sl_after": "HALF (-0.50R)"
+        },
+        "EU_exit": {
+          "p_frac": 0.5,
+          "p_trig": 1,
+          "sl_after": "BE (+0.05R)"
+        }
+      },
+      "verified_metrics_1r": {
+        "is_2011_2019": {
+          "calmar_r": 2.33
+        },
+        "oos_2020_2026": {
+          "n": 320,
+          "wr_pct": 55.31,
+          "er_base": 0.4221,
+          "er_s15": 0.3659,
+          "er_s20": 0.3132,
+          "max_dd_r": 6.99,
+          "total_r": 135.06,
+          "calmar_r": 19.32,
+          "t_stat": 5.58,
+          "max_loss_streak": 7,
+          "pos_weeks_pct": 30.7,
+          "rolling_2y_s15_pass": "4/4",
+          "rolling_2y_s20_pass": "4/4"
+        }
+      },
+      "verified_metrics_dollar_5k": {
+        "oos_2020_2026_s4_default": {
+          "end_eq": 34973.93,
+          "cagr_pct": 32.73,
+          "max_dd_pct": 9.39,
+          "cagr_dd": 3.48,
+          "ulcer": 3.31,
+          "s15_cal": 2.51,
+          "s20_cal": 1.76,
+          "mc_dd95_pct": 17.05,
+          "p_beat_s0_cal_pct": 74.2,
+          "p_lower_dd_vs_s0_pct": 100
+        },
+        "oos_2020_2026_dd_matched_to_s0_13_12pct": {
+          "end_eq": 83576.42,
+          "cagr_pct": 50.68,
+          "max_dd_pct": 13.12
+        }
+      }
+    }
+  },
+  "portfolio_guardrails": {
+    "rollover_blackout_utc_hours": [
+      21,
+      22
+    ],
+    "daily_loss_cap_r": -2,
+    "weekly_loss_cap_r": -3,
+    "max_open_positions": null,
+    "live_spread_to_sl_max_ratio": 0.08
+  },
+  "sizing_s4_house225": {
+    "base_risk_pct": 1.5,
+    "cap_risk_pct_at_new_high": 2.25,
+    "cushion_lookback_days": 90,
+    "cushion_slope_per_pct": 0.05,
+    "dd_floor_risk_pct": 1,
+    "dd_full_pct": 8,
+    "lot_min": 0.01,
+    "lot_max": 20,
+    "strictly_causal_settled_only": true
+  },
+  "exness_standard_cost_model": {
+    "XAUUSD": {
+      "sp": 0.24,
+      "slip": 0.1,
+      "swl": -0.4725,
+      "sws": 0,
+      "vkind": "const",
+      "vval": 1,
+      "triple_mod": 2
+    },
+    "EURUSD": {
+      "sp": 0.00006,
+      "slip": 0.000025,
+      "swl": -0.058,
+      "sws": 0,
+      "vkind": "const",
+      "vval": 1000,
+      "triple_mod": 2
+    },
+    "USDJPY": {
+      "sp": 0.01,
+      "slip": 0.0041667,
+      "swl": 0,
+      "sws": -0.098735,
+      "vkind": "self",
+      "vval": 1000,
+      "triple_mod": 2
+    }
+  },
+  "artifact_paths": {
+    "handoff_md": "/workspace/c22-tuning-handoff/MASTER_HANDOFF.md",
+    "loops_index_csv": "/workspace/c22-tuning-handoff/ALL_LOOPS_INDEX.csv",
+    "loop9_10_report": "/workspace/c22-expansion-loop9-10/REPORT.md",
+    "loop9_script": "/workspace/c22-expansion-loop9-10/scripts/run_loop9.py",
+    "loop10_script": "/workspace/c22-expansion-loop9-10/scripts/run_loop10.py",
+    "portfolio_sim": "/workspace/c22-portfolio-tune-loop7-8/scripts/portfolio_sim.py",
+    "h1_data_dir": "/workspace/c22-weekly-loop-tune/mac_export/h1_all"
+  }
+}
