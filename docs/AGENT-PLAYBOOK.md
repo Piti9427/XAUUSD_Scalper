@@ -23,56 +23,54 @@ Default roles: **Claude designs and reviews, Codex implements and runs, and the 
   6. Owner approves the lock. Codex runs lock and `freeze_lock.py`.
   7. Owner GO. Codex runs evaluate once.
   8. Claude audits the receipts and writes the report. Codex re-checks the numbers.
-  9. The integrator merges.
-- **Quick fix / ops tooling / refactor:** one agent implements, the other reviews the diff, then integrate. Skip prereg and locks.
-- **Spike / exploration:** one agent works alone in its worktree. Nothing gets locked, and nothing counts as evidence. Throw it away or promote it into a full round.
+  9. Codex runs `finish_task.sh`. Claude reviews the PR. The owner merges into `develop`.
+- **Quick fix / ops tooling / refactor (the usual case):** Claude writes a 5-line brief, Codex implements on `codex/<task>` and opens the PR, Claude reviews it, the owner merges. Skip prereg and locks.
+- **Spike / exploration:** one agent works alone on its own branch (or a worktree if the other agent needs the folder at the same time). Nothing gets locked, and nothing counts as evidence. Throw it away or promote it into a full round.
 - **Pair debugging:** one agent builds the reproduction and a failing test, and the other proposes the fix. This stops "fixed" claims that nobody can reproduce.
-- **Parallel independent pieces:** split by files, with one claim glob per piece, so nobody shares a file.
-- **Second opinion only:** the other agent reads and comments in `REVIEW-<agent>.md` and edits nothing.
+- **Parallel independent pieces:** one branch per piece, run one after another in the folder (or one in a worktree), one claim glob per piece, so the PRs never conflict.
+- **Second opinion only:** the other agent reviews the PR on GitHub and edits nothing.
 
 Cross-check principle (default, not mandatory): **whoever wrote something should not be its only verifier.** Spec tests from the designer, and a numbers check from the implementer, are the cheapest pairings.
 
-## 3. Starting a task (about two minutes)
+## 3. The task loop (branch → PR → review → merge)
 
-The owner or the main Claude session sets up both sides:
-
-```sh
-sh scripts/agents/install_hooks.sh                   # once per clone, and after any guard change (owner)
-scripts/agents/new_worktree.sh claude r35-gvz        # ../XAUUSD_Scalper-claude-r35-gvz
-scripts/agents/new_worktree.sh codex  r35-gvz        # ../XAUUSD_Scalper-codex-r35-gvz
-python3 scripts/agents/claims.py set r35-gvz 'scripts/research/loop_tune/r35_*.py' codex
-python3 scripts/agents/claims.py set r35-gvz 'tests/test_r35_*.py' codex
-python3 scripts/agents/claims.py set r35-gvz 'tests/spec_r35_*.py' claude
-python3 scripts/agents/claims.py set r35-gvz 'docs/research/*/r35/**' claude
-python3 scripts/agents/claims.py show r35-gvz
+```text
+Claude: brief (+ spec tests) ─┐
+                              ▼
+Codex: start_task.sh codex <task> → implement, test, commit → finish_task.sh (push + PR → develop)
+                              ▼
+CI: CI Checks + Agent Guard   ▼
+Claude: review the PR (no checkout needed) → findings as PR comments
+                              ▼
+Codex: fix on the same branch (start_task.sh again resumes it) → finish_task.sh
+                              ▼
+Owner: merge into develop ……… later: merge develop into main = release
 ```
 
-Claims you forget are not fatal. The first agent to commit an unclaimed path gets it, and a path the other branch already touched must be claimed before anyone else commits it.
-
-**Shared task state** is `.git/agent-tasks/<task>.md`. `claims.py task <task>` prints its path. Both agents see it immediately, because it is not on a branch. Keep it short: goal, chosen pattern and why, gates, next step, blockers. Record the owner's data-exposure GO only with `claims.py go <task> "<owner's words>"`.
-
-**Handing a task to Codex.** Open Codex with its working folder set to `../XAUUSD_Scalper-codex-<task>`, with `AGENT_ID=codex` if possible, and paste a 5-line brief:
+**Brief (Claude → Codex), five lines, pasted into Codex in the main folder:**
 1. task id and goal
-2. "run `python3 scripts/agents/claims.py whereami` first; stop if it says STOP"
-3. where the spec lives (often `../XAUUSD_Scalper-claude-<task>/docs/...`, read-only for Codex)
+2. "run `scripts/agents/start_task.sh codex <task>` (ask for escalated permission: it writes .git and fetches), then `python3 scripts/agents/claims.py whereami`"
+3. where the spec lives (a file on `develop`, or the brief itself)
 4. which gates are open and which need the owner's GO
-5. the next step and what done looks like
+5. the next step and what done looks like, ending with "finish with `scripts/agents/finish_task.sh`"
 
-Before an edit:
-1. `claims.py whereami`
-2. `git status`
-3. `claims.py check <agent> <paths>`
-4. If the task has a lock, run its `verify`.
+**Claude's review before the merge:**
+- `gh pr diff <n>` and `gh pr checks <n>`
+- `python3 scripts/agents/claims.py audit <branch> --base origin/develop`
+- run the PR's tests from a throwaway detached worktree if needed (`git worktree add --detach <scratch-dir> origin/<branch>`, then `git worktree remove` it), never in the folder Codex holds
+- post the verdict with `gh pr review <n> --comment` (one GitHub account, so "approve" is not available), listing blocking findings first
+- tell the owner: merge, or wait for fixes
+
+**Shared task state** lives in `.git/agent-tasks/<task>.md` (`claims.py task <task>` prints the path). Keep it short: goal, pattern, gates, next step, blockers. Record the owner's data-exposure GO only with `claims.py go`.
+
+Before an edit: `claims.py whereami`, `git status`, and `claims.py check <agent> <paths>`. If the task has a lock, run its `verify`.
 
 ## 4. Ending a task
 
-1. Write changelog rows in `docs/tasks/<task>/CHANGELOG-<agent>.md` (ICT time from a clock) and lessons in `docs/tasks/<task>/LESSONS-<agent>.md`. Zero lessons is fine. Per-agent files mean the two branches never conflict.
-2. Commit on your own branch and never push.
-3. The integrator, on the owner's command, does three things:
-   - runs `claims.py audit <agent>/<task>`
-   - merges the branch
-   - folds the changelog rows into `docs/C22-OPERATIONS-PROCESS.md` and the lessons into §7 below
-4. When the task is done, the owner removes the worktrees (`git worktree remove`).
+1. Put changelog rows in `docs/tasks/<task>/CHANGELOG-<agent>.md` (ICT time from a clock) and lessons in `docs/tasks/<task>/LESSONS-<agent>.md` on the task branch. Zero lessons is fine.
+2. Run `finish_task.sh`. The folder goes back to `develop`, and the baton is free.
+3. Once the PR is merged, the integrator folds the changelog into `docs/C22-OPERATIONS-PROCESS.md` and the lessons into §7. It works on `integrator/<task>` (`start_task.sh integrator <task>`) and sends its own PR. The owner may delete merged branches.
+4. Release: when the owner decides, the owner opens a PR from `develop` into `main` and merges it.
 
 ## 5. Adapting this playbook
 
@@ -82,9 +80,9 @@ Before an edit:
 
 ## 6. Known gaps (be honest about them)
 
-- The guard checks commits. It does not stop an agent from *editing* files outside its worktree and never committing them, which is the exact R34 failure. The start-of-turn `whereami` check plus the habit of working only in your own worktree are what cover this. Stronger write-time options need owner approval:
-  - a Claude `PreToolUse` hook that runs `claims.py check` on every Edit/Write
-  - launching Codex with only its worktree writable
+- The guard checks commits and pushes. It does not stop an agent from *editing* files while another agent holds the folder, which is the exact R34 failure. `whereami` at the start of every turn and the baton habit cover this. A write-time hook (`PreToolUse` in Claude and Codex) would be stronger, but it needs owner approval.
+- Both agents use the owner's GitHub account, so a PR review can only be a comment, and GitHub cannot require approval from "the other agent". The owner's merge is the gate.
+- `pull_request` CI runs the workflow file from the PR itself. `Agent Guard` uses `pull_request_target` with the base branch's guard to avoid this, but `CI Checks` can still be edited by a PR. `.github/**` belongs to the integrator, so Agent Guard flags any such change.
 - Invariant 4 (GO before data exposure) is an honor system with a record. No script can tell which data a run will read.
 - The R34 lock pins shared modules (`windows.py`, `weekly_challengers.py` and R21–R33 code). Agents therefore cannot change those files, and the owner only gets a warning. If a future task needs to change one of them, the owner decides, and R34 `verify` will then fail by design.
 - Only the R34 and R34-v2 locks carry a `sources` dict. Older locks (R21–R33) record their hashes under other keys, so the guard does not freeze those files.

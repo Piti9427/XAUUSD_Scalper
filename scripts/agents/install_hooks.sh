@@ -9,6 +9,10 @@ if [ -n "$(git config --get core.hooksPath || true)" ]; then
   echo "core.hooksPath is set; install manually into that folder" >&2
   exit 1
 fi
+case "$(git symbolic-ref --short -q HEAD || true)" in
+  claude/*|codex/*|integrator/*) echo "refusing: the folder is on an agent branch; pin the guard from develop or the owner's branch" >&2; exit 1 ;;
+esac
+if [ -f "$common/agent-baton.json" ]; then echo "refusing: an agent holds the folder (baton); wait for finish_task.sh" >&2; exit 1; fi
 mkdir -p "$common/hooks" "$common/agent-guard" "$common/agent-claims" "$common/agent-tasks" "$common/agent-locks"
 for h in pre-commit pre-merge-commit pre-push; do
   dst="$common/hooks/$h"

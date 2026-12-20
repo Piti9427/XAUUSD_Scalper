@@ -26,7 +26,7 @@ Actions that trigger an update include, without limitation:
 - VM change (units, files, keys, firewall) — only after owner approval, except the pre-approved AP#1 `xdotool` reselect
 - journal or research data sync
 
-Do not invent numbers. If a fact is not verified, write `ยังไม่ยืนยัน`. Never commit unless the owner asks (except local commits on your own agent branch, rule 11). Never commit or print secrets. See the process doc section 10 for the update procedure. **Agents working in a worktree** (see "Claude–Codex collaboration") satisfy this rule by writing the row to `docs/tasks/<task>/CHANGELOG-<agent>.md` in the same turn. The integrator folds those rows into the process doc and syncs the box mirror at integration or on the owner's request. The main Claude session still writes the process doc directly for ops actions outside agent tasks.
+Do not invent numbers. If a fact is not verified, write `ยังไม่ยืนยัน`. Never commit unless the owner asks (except commits and pushes on your own agent branch, rule 11). Never commit or print secrets. See the process doc section 10 for the update procedure. **Agents working on a task branch** (see "Claude–Codex collaboration") satisfy this rule by writing the row to `docs/tasks/<task>/CHANGELOG-<agent>.md` in the same turn. The integrator folds those rows into the process doc and syncs the box mirror after the owner merges, or on the owner's request. The main Claude session still writes the process doc directly for ops actions outside agent tasks.
 
 ### Owner hard rules
 
@@ -40,7 +40,7 @@ Do not invent numbers. If a fact is not verified, write `ยังไม่ย�
 8. Deploy only while **flat**, and never during **04:50**, **05:00–06:05**, or **06:50–07:10 ICT** (staging kits use slightly wider windows 04:45–06:10 and 06:45–07:15 ICT; use the wider window in practice).
 9. Live strategy changes need **owner approval**, a **new release**, and a **review**.
 10. Keep the Oracle VM and account strictly within **Always Free** limits (4 OCPU / 24 GB / 100 GB). Ask permission before anything that could exceed them or incur a charge.
-11. **No repo commits** unless the owner explicitly asks. Exception (owner decision 2026-12-20): an agent may make **local** commits on its own branch (`claude/*` or `codex/*`) inside its own worktree. Never push, and never commit on the owner's branch unless acting as integrator on the owner's command. See "Claude–Codex collaboration" in `AGENTS.md`.
+11. **No repo commits** unless the owner explicitly asks. Exceptions (owner decisions 2026-12-20): an agent may commit on its own branch (`claude/<task>` or `codex/<task>`) and **push that branch only** to GitHub to open a pull request into `develop`. Agents never push `develop`, `main` or another agent's branch, never force-push and never merge. The owner merges. The repo is public, so everything pushed is public. See "Claude–Codex collaboration" in `AGENTS.md`.
 12. **Never invent numbers.**
 13. Credentials — owner quotes, verbatim:
 
@@ -52,7 +52,7 @@ Document secret *locations* and environment-variable *names* only. Never write p
 
 ### Working alongside Codex
 
-Follow "Claude–Codex collaboration (mandatory)" in [`AGENTS.md`](AGENTS.md) and the adaptable [`docs/AGENT-PLAYBOOK.md`](docs/AGENT-PLAYBOOK.md). Work in your own worktree, check claims before editing, and never touch locked evidence.
+Follow "Claude–Codex collaboration (mandatory)" in [`AGENTS.md`](AGENTS.md) and the adaptable [`docs/AGENT-PLAYBOOK.md`](docs/AGENT-PLAYBOOK.md). Default roles: Codex implements and runs tasks on `codex/<task>` branches; Claude designs, writes briefs and spec tests, and **reviews every Codex pull request before the owner merges it into `develop`**. Reviewing needs no checkout (`gh pr diff`, `git show`), so never take the folder from Codex just to read. Never touch locked evidence.
 
 ### Key paths and commands (no secret values)
 

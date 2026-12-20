@@ -44,8 +44,13 @@ def plan(lock: Path, root: Path, receipts: bool):
 
 
 def register(lock: Path, sources: dict, root: Path) -> Path | None:
-    r = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                       cwd=root, capture_output=True, text=True, check=False)
+    r = subprocess.run(
+        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     if r.returncode:
         return None
     reg = Path(r.stdout.strip()) / "agent-locks"
@@ -64,10 +69,14 @@ def freeze(files):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("lock", type=Path)
     ap.add_argument("--receipts", action="store_true")
-    ap.add_argument("--root", type=Path, default=Path.cwd(), help="repo root the source paths are relative to")
+    ap.add_argument(
+        "--root", type=Path, default=Path.cwd(), help="repo root the source paths are relative to"
+    )
     a = ap.parse_args(argv)
     lock, root = a.lock.resolve(), a.root.resolve()
     sources, files, bad = plan(lock, root, a.receipts)
@@ -76,7 +85,10 @@ def main(argv=None):
         return 1
     reg = register(lock, sources, root)
     freeze(files)
-    print(f"froze {len(files)} files read-only" + (f"; registered {reg}" if reg else "; not a git repo, unregistered"))
+    print(
+        f"froze {len(files)} files read-only"
+        + (f"; registered {reg}" if reg else "; not a git repo, unregistered")
+    )
     return 0
 
 

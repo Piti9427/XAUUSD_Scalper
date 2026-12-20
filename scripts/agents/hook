@@ -11,6 +11,6 @@ fi
 case "$(basename "$0")" in
   pre-commit) exec python3 -I "$guard" hook ;;
   pre-merge-commit) exec python3 -I "$guard" merge-hook ;;
-  pre-push) exec python3 -I "$guard" push-hook ;;
+  pre-push) exec python3 -I "$guard" push-hook "$@" ;;
   *) echo "[agent-guard] unknown hook $0" >&2; exit 1 ;;
 esac

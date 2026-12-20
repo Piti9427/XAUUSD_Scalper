@@ -27,8 +27,25 @@ def tape(closes, start=T0):
 
 def one(times, px, side, sl, tp, hold=8 * F.HOUR, fri=True):
     bt = np.unique(times - times % F.BAR)
-    return F.path_one(0, side, sl, tp, 99.0, 99.0, False, False, hold, fri, False, times, px,
-                      bt, np.ones(len(bt)), F.SPREAD, F.SLIP)
+    return F.path_one(
+        0,
+        side,
+        sl,
+        tp,
+        99.0,
+        99.0,
+        False,
+        False,
+        hold,
+        fri,
+        False,
+        times,
+        px,
+        bt,
+        np.ones(len(bt)),
+        F.SPREAD,
+        F.SLIP,
+    )
 
 
 class Grid(unittest.TestCase):
@@ -124,14 +141,27 @@ class Book(unittest.TestCase):
         dec = np.asarray(dec, np.int64)
         ex = np.asarray(ex, np.int64)
         sl = np.full(n, 3.0) if sl is None else np.asarray(sl, float)
-        return F.book(dec, dec, ex, ex + M, np.zeros(n, np.int8), sl, np.asarray(net, float),
-                      np.zeros(n), mult, False, engine_cap)
+        return F.book(
+            dec,
+            dec,
+            ex,
+            ex + M,
+            np.zeros(n, np.int8),
+            sl,
+            np.asarray(net, float),
+            np.zeros(n),
+            mult,
+            False,
+            engine_cap,
+        )
 
     def test_single_position_and_cooldown(self):
         h = F.HOUR
-        taken, _ = self._run([T0, T0 + h, T0 + 2 * h + 10 * M, T0 + 3 * h],
-                             [T0 + 2 * h, T0 + 2 * h, T0 + 3 * h - M, T0 + 4 * h],
-                             [1.0, 1.0, 1.0, 1.0])
+        taken, _ = self._run(
+            [T0, T0 + h, T0 + 2 * h + 10 * M, T0 + 3 * h],
+            [T0 + 2 * h, T0 + 2 * h, T0 + 3 * h - M, T0 + 4 * h],
+            [1.0, 1.0, 1.0, 1.0],
+        )
         # #1 blocked by the open position, #2 inside the 30-minute cooldown.
         self.assertEqual(taken.tolist(), [True, False, False, True])
 
@@ -143,25 +173,45 @@ class Book(unittest.TestCase):
 
     def test_daily_stop(self):
         h = F.HOUR
-        taken, net = self._run([T0, T0 + 2 * h, T0 + 4 * h], [T0 + h, T0 + 3 * h, T0 + 5 * h],
-                               [-25.0, -16.0, 5.0])
+        taken, net = self._run(
+            [T0, T0 + 2 * h, T0 + 4 * h], [T0 + h, T0 + 3 * h, T0 + 5 * h], [-25.0, -16.0, 5.0]
+        )
         self.assertEqual(taken.tolist(), [True, True, False])
 
     def test_engine_cap_is_stricter(self):
         # (sl + 0.44) * 1 = 12.94 > allowance 12.8 at $400 with no DD; native cap allows it.
         dec = np.array([T0])
         ex = np.array([T0 + M])
-        args = (dec, dec, ex, ex + M, np.zeros(1, np.int8), np.array([12.5]), np.array([1.0]),
-                np.zeros(1), 1, False)
+        args = (
+            dec,
+            dec,
+            ex,
+            ex + M,
+            np.zeros(1, np.int8),
+            np.array([12.5]),
+            np.array([1.0]),
+            np.zeros(1),
+            1,
+            False,
+        )
         self.assertFalse(F.book(*args, True)[0][0])
         self.assertTrue(F.book(*args, False)[0][0])
         self.assertAlmostEqual(F.allowance(400.0, 400.0, 15), 12.8)
 
     def test_stress_surcharge(self):
         n = 1
-        taken, net = F.book(np.array([T0]), np.array([T0]), np.array([T0 + M]),
-                            np.array([T0 + 2 * M]), np.zeros(n, np.int8), np.array([3.0]),
-                            np.array([2.0]), np.array([-0.4725]), 2, True)
+        taken, net = F.book(
+            np.array([T0]),
+            np.array([T0]),
+            np.array([T0 + M]),
+            np.array([T0 + 2 * M]),
+            np.zeros(n, np.int8),
+            np.array([3.0]),
+            np.array([2.0]),
+            np.array([-0.4725]),
+            2,
+            True,
+        )
         self.assertAlmostEqual(net[0], (2.0 - 0.4725) * 2 - 0.22 - 0.30 * 0.945)
 
 
@@ -170,8 +220,14 @@ class JointContract(unittest.TestCase):
         d = pd.Timestamp("2018-06-12 10:15", tz="UTC").value
         o = np.zeros(1, S.ORDER_DTYPE)
         o["decision"], o["side"], o["sl"], o["tp"], o["hold"] = d, 1, 6.0, 1.5, 8 * S.HOURS
-        fills = (np.array([d + M]), np.array([d + 3 * F.HOUR]), np.array([d + 3 * F.HOUR + M]),
-                 np.array([1], np.int8), np.array([9.0]), np.array([-0.4725]))
+        fills = (
+            np.array([d + M]),
+            np.array([d + 3 * F.HOUR]),
+            np.array([d + 3 * F.HOUR + M]),
+            np.array([1], np.int8),
+            np.array([9.0]),
+            np.array([-0.4725]),
+        )
         ends = np.array([d - F.HOUR, d - F.BAR, d + F.HOUR], np.int64)
         saved = (R.member_orders, J.h1_ratio)
         R.member_orders = lambda members, scale: (o, fills)
@@ -180,10 +236,13 @@ class JointContract(unittest.TestCase):
             for cost, f in (("base", 0.44), ("stress", 0.24 * 1.5 + 0.2 * 1.5)):
                 ev = J.sleeve_events([None], 1.0, cost, 2)
                 e = ev[0]
-                self.assertEqual((e["t"], e["decision"], e["ex"], e["known"]),
-                                 (d + M, d, d + 3 * F.HOUR, d + 3 * F.HOUR + M))
-                self.assertEqual((e["sym"], e["side"], e["guard"], e["session"], e["invalid"]),
-                                 (0, 1, 0, 3, 0))
+                self.assertEqual(
+                    (e["t"], e["decision"], e["ex"], e["known"]),
+                    (d + M, d, d + 3 * F.HOUR, d + 3 * F.HOUR + M),
+                )
+                self.assertEqual(
+                    (e["sym"], e["side"], e["guard"], e["session"], e["invalid"]), (0, 1, 0, 3, 0)
+                )
                 self.assertAlmostEqual(e["risk"], (6.0 + f) * 2)
                 self.assertAlmostEqual(e["est"], (6.0 + f) * 2)
                 self.assertAlmostEqual(e["stretch"], 1.0 - 1.0 + min(1, abs(np.log2(1.3))), 6)
@@ -230,8 +289,12 @@ class RealData(unittest.TestCase):
             self.assertGreater(cases, 900)
             self.assertEqual(violations, 0, first)
         flagged = dict.fromkeys(C.LEAKS, 0)
-        for cut_s in ("2018-06-15 12:00", "2019-08-07 14:45", "2016-03-15 07:00",
-                      "2019-04-17 17:00"):
+        for cut_s in (
+            "2018-06-15 12:00",
+            "2019-08-07 14:45",
+            "2016-03-15 07:00",
+            "2019-04-17 17:00",
+        ):
             cut = pd.Timestamp(cut_s, tz="UTC")
             for mode in ("x1.35", "x0.65"):
                 got = C.all_orders(S.build(C.perturb(self.m, cut, mode))[2])
@@ -247,8 +310,12 @@ class RealData(unittest.TestCase):
         cache = {}
         for cfg in S.configs():
             p = cfg.p
-            uses_d1 = (p.get("regime") == "notrend" or p.get("trend") == "d1"
-                       or p.get("filter") == "d1" or p.get("dirf") == "d1")
+            uses_d1 = (
+                p.get("regime") == "notrend"
+                or p.get("trend") == "d1"
+                or p.get("filter") == "d1"
+                or p.get("dirf") == "d1"
+            )
             if not uses_d1 or cfg.tp != 1.0 or cfg.hold_h != 8:
                 continue
             o = S.orders(x, cfg, 1.0, cache)

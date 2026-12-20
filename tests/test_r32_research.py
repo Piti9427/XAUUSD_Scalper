@@ -39,8 +39,9 @@ class TestGrid(unittest.TestCase):
         cf = S.configs()
         self.assertEqual(len(cf), 7695)
         counts = pd.Series([c.family for c in cf]).value_counts().to_dict()
-        self.assertEqual(counts, {"CS": 3888, "GLD": 1458, "TPD": 729, "OXT": 648, "PDS": 486,
-                                  "ASR": 486})
+        self.assertEqual(
+            counts, {"CS": 3888, "GLD": 1458, "TPD": 729, "OXT": 648, "PDS": 486, "ASR": 486}
+        )
         self.assertEqual(len({c.key for c in cf}), 7695)
 
     def test_scaling(self):
@@ -56,8 +57,10 @@ class TestRollovers(unittest.TestCase):
         t0 = pd.Timestamp("2016-03-01", tz="UTC").value
         for a in range(0, 24 * 9, 5):
             for b in range(a, a + 24 * 9, 7):
-                self.assertEqual(F.rollovers(t0 + a * HOUR, t0 + b * HOUR, 2),
-                                 rollovers(t0 + a * HOUR, t0 + b * HOUR, 2))
+                self.assertEqual(
+                    F.rollovers(t0 + a * HOUR, t0 + b * HOUR, 2),
+                    rollovers(t0 + a * HOUR, t0 + b * HOUR, 2),
+                )
 
 
 class TestFillParity(unittest.TestCase):
@@ -78,8 +81,18 @@ class TestFillParity(unittest.TestCase):
         for sc in (BASE, STRESS):
             r = F.fill_orders(o, tape, cost, sc)
             for k in range(400):
-                ref = r22.fill("A", int(o["t"][k]), int(o["side"][k]), float(o["sl"][k]),
-                               float(o["tp"][k]), tape, cost, sc, 1e8, 1e7)
+                ref = r22.fill(
+                    "A",
+                    int(o["t"][k]),
+                    int(o["side"][k]),
+                    float(o["sl"][k]),
+                    float(o["tp"][k]),
+                    tape,
+                    cost,
+                    sc,
+                    1e8,
+                    1e7,
+                )
                 if isinstance(ref, str):
                     self.assertEqual(F.SKIP_NAMES[int(r[0][k])], ref)
                     seen.add(ref)
@@ -123,8 +136,9 @@ class TestCausalitySynthetic(unittest.TestCase):
     def test_leak_fixture_flagged(self):
         cut = pd.Timestamp("2018-06-15 12:00", tz="UTC")
         cfg = S.Config("OXT", (("confirm", 0), ("k", 2.0)), "both", "all", 1.0, 1.0)
-        v, _ = C.check(self.frames, [cfg], cutoffs=(cut,), modes=("x1.35", "x0.65"),
-                       side_fn=C.leaking_side)
+        v, _ = C.check(
+            self.frames, [cfg], cutoffs=(cut,), modes=("x1.35", "x0.65"), side_fn=C.leaking_side
+        )
         self.assertTrue(v)
 
     def test_gap_never_pulls_later_bar(self):
@@ -168,9 +182,18 @@ class TestRealIS(unittest.TestCase):
                 o = S.orders(pair, self.feats, cf[ci], 1.0, self.lo, self.hi)
                 r = F.fill_orders(o, tapes[pair], self.costs[pair], STRESS)
                 for k in range(len(o)):
-                    ref = r22.fill("A", int(o["t"][k]), int(o["side"][k]), float(o["sl"][k]),
-                                   float(o["tp"][k]), tapes[pair], self.costs[pair], STRESS,
-                                   1e8, 1e7)
+                    ref = r22.fill(
+                        "A",
+                        int(o["t"][k]),
+                        int(o["side"][k]),
+                        float(o["sl"][k]),
+                        float(o["tp"][k]),
+                        tapes[pair],
+                        self.costs[pair],
+                        STRESS,
+                        1e8,
+                        1e7,
+                    )
                     n += 1
                     if isinstance(ref, str):
                         self.assertEqual(F.SKIP_NAMES[int(r[0][k])], ref)

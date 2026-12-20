@@ -1,6 +1,6 @@
 # Task · <task>
 
-Shared task state: lives at `.git/agent-tasks/<task>.md` (see `claims.py task <task>`), so both worktrees see it at once. Short and free-form. Delete what you don't need. Read it first and update it at the end of every turn.
+Shared task state: lives at `.git/agent-tasks/<task>.md` (see `claims.py task <task>`), so every agent sees it at once without switching branches. Short and free-form. Delete what you don't need. Read it first and update it at the end of every turn.
 
 - **Goal:**
 - **Pattern** (from docs/AGENT-PLAYBOOK.md §2, and why):

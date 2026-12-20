@@ -23,7 +23,7 @@ Actions that trigger an update include, without limitation:
 - VM change (units, files, keys, firewall) — only after owner approval, except the pre-approved AP#1 `xdotool` reselect
 - journal or research data sync
 
-Do not invent numbers. If a fact is not verified, write `ยังไม่ยืนยัน`. Never commit unless the owner asks (except local commits on your own agent branch, rule 11). Never commit or print secrets. See the process doc section 10 for the update procedure. **Agents working in a worktree** (see "Claude–Codex collaboration") satisfy this rule by writing the row to `docs/tasks/<task>/CHANGELOG-<agent>.md` in the same turn. The integrator folds those rows into the process doc and syncs the box mirror at integration or on the owner's request. The main Claude session still writes the process doc directly for ops actions outside agent tasks.
+Do not invent numbers. If a fact is not verified, write `ยังไม่ยืนยัน`. Never commit unless the owner asks (except commits and pushes on your own agent branch, rule 11). Never commit or print secrets. See the process doc section 10 for the update procedure. **Agents working on a task branch** (see "Claude–Codex collaboration") satisfy this rule by writing the row to `docs/tasks/<task>/CHANGELOG-<agent>.md` in the same turn. The integrator folds those rows into the process doc and syncs the box mirror after the owner merges, or on the owner's request. The main Claude session still writes the process doc directly for ops actions outside agent tasks.
 
 ### Owner hard rules
 
@@ -37,7 +37,7 @@ Do not invent numbers. If a fact is not verified, write `ยังไม่ย�
 8. Deploy only while **flat**, and never during **04:50**, **05:00–06:05**, or **06:50–07:10 ICT** (staging kits use slightly wider windows 04:45–06:10 and 06:45–07:15 ICT; use the wider window in practice).
 9. Live strategy changes need **owner approval**, a **new release**, and a **review**.
 10. Keep the Oracle VM and account strictly within **Always Free** limits (4 OCPU / 24 GB / 100 GB). Ask permission before anything that could exceed them or incur a charge.
-11. **No repo commits** unless the owner explicitly asks. Exception (owner decision 2026-12-20): an agent may make **local** commits on its own branch (`claude/*` or `codex/*`) inside its own worktree. Never push, and never commit on the owner's branch unless acting as integrator on the owner's command. See "Claude–Codex collaboration" in `AGENTS.md`.
+11. **No repo commits** unless the owner explicitly asks. Exceptions (owner decisions 2026-12-20): an agent may commit on its own branch (`claude/<task>` or `codex/<task>`) and **push that branch only** to GitHub to open a pull request into `develop`. Agents never push `develop`, `main` or another agent's branch, never force-push and never merge. The owner merges. The repo is public, so everything pushed is public. See "Claude–Codex collaboration" in `AGENTS.md`.
 12. **Never invent numbers.**
 13. Credentials — owner quotes, verbatim:
 
@@ -89,17 +89,41 @@ The active Oracle Demo adapter is `scripts/c22_selected` (C22 Selected26b8). Its
 
 ## Claude–Codex collaboration (mandatory)
 
-Claude and Codex both work in this repo. On 2026-12-20 they overwrote each other's R34 files in one shared checkout. The **invariants** below are fixed. Git hooks (`pre-commit`, `pre-merge-commit`, `pre-push`) enforce what they can, and each rule says how it is enforced. Everything else (roles, patterns, how much ceremony) is a default in [`docs/AGENT-PLAYBOOK.md`](docs/AGENT-PLAYBOOK.md). Adapt it to the task and record what you learn.
+Claude and Codex both work in this repo. On 2026-12-20 they overwrote each other's R34 files while sharing one folder and one branch. The workflow below fixes that with **one branch per task and GitHub pull requests**. The rules marked *(hook)* or *(CI)* are enforced. Everything else (patterns, ceremony) is a default in [`docs/AGENT-PLAYBOOK.md`](docs/AGENT-PLAYBOOK.md), so adapt it to the task and record what you learn.
 
-1. **Isolation (hook + start-of-turn check).** Work only in your own worktree and branch. `scripts/agents/new_worktree.sh <claude|codex> <task>` creates `../XAUUSD_Scalper-<agent>-<task>` on `<agent>/<task>`. Start every turn with `python3 scripts/agents/claims.py whereami`, and if it prints STOP, stop. Never edit files in the owner's main checkout or in another agent's worktree. The hook catches this only at commit time, so honor it before you write.
-2. **One writer per file (hook).** Shared claims live in `.git/agent-claims/<task>.md`, which every worktree sees. Check before editing with `claims.py check <agent> <paths>`. The first agent to commit an unclaimed path claims it automatically. A path the other agent's branch already changed must be claimed first. To change an owner, agree first, then run `claims.py set`. The guard itself (`scripts/agents/**`), `AGENTS.md`, `CLAUDE.md`, the playbook and the process doc belong to the integrator.
-3. **Frozen evidence (hook for agents, warning for the owner).** After a lock, run `python3 scripts/agents/freeze_lock.py runs/<study>/lock.json --receipts`. It verifies the hashes, makes the files read-only and registers the lock in `.git/agent-locks/`. Never modify, delete, rename, re-format (`ruff format`/`--fix`) or re-run locked sources or receipts.
-4. **Data-exposure gate (honor system plus a record).** A step that reads IS, OOS or reserved prices, or runs an evaluate, needs the owner's GO. Record it with `claims.py go <task> "<owner's exact words>"`, which stamps ICT time into the shared task state `.git/agent-tasks/<task>.md`. Check that the GO is there before running. No hook can see this.
-5. **No secrets or excluded files in any commit (hook). Agents never push (pre-push hook).** Agents never commit `runs/`, `data/`, `logs/` or symlinks.
-6. **Integration.** Only the integrator writes `docs/C22-OPERATIONS-PROCESS.md`. That is the main Claude session, acting on the owner's command with `AGENT_ID=integrator`. Before merging an agent branch, it runs `claims.py audit <agent>/<task>`, which re-checks every commit, including reverts, cherry-picks and rebases that skip `pre-commit`.
+**Branches.** `main` is the release branch: the owner merges `develop` into it when releasing bot code. Merging does not deploy: VM deploys still follow `docs/C22-OPERATIONS-PROCESS.md`. `develop` is the integration branch and the base of every task pull request. Task branches are `codex/<task>` or `claude/<task>`, cut from `origin/develop`.
+
+**Roles (default).** Codex implements and runs tasks. Claude designs, writes the task brief and spec tests, and reviews every pull request before the owner merges. The owner merges. Roles may swap per task. Write the swap in the task state.
+
+1. **One folder, one holder at a time (hook).** Agents take turns in the owner's main folder:
+   - Start a task with `scripts/agents/start_task.sh <agent> <task>`. It takes the *baton*, refuses a dirty folder or a folder another agent holds, and switches to `<agent>/<task>`.
+   - Finish with `scripts/agents/finish_task.sh`. It requires a clean folder, pushes the branch, opens a pull request into `develop` (or updates the open one), releases the baton and returns the folder to an up-to-date `develop`.
+   - **Codex:** these scripts, `git commit` and `git push` write `.git` and use the network, and the `workspace-write` sandbox blocks both by default. Ask for escalated permission for exactly those commands. Never weaken the sandbox otherwise.
+   - To bring `develop` into a task branch, use `git merge origin/develop`. Never rebase a branch that has been pushed: the push hook refuses non-fast-forward pushes.
+   - Start every turn with `python3 scripts/agents/claims.py whereami`. If it prints STOP, do not write.
+   - Reading and reviewing never need the baton (`gh pr diff`, `git show <branch>:<path>`). To run a PR's tests, use a throwaway detached worktree: `git worktree add --detach <scratch-dir> origin/<branch>`.
+   - Never `checkout`/`switch`/`stash`/`reset`/`rebase`/`pull` in the main folder unless you hold the baton. A worktree (`scripts/agents/new_worktree.sh`) is optional, for when both must write at once.
+2. **One writer per file (hook).** Claims in `.git/agent-claims/<task>.md` say who owns which paths. Check them with `claims.py check <agent> <paths>`. The first agent to commit an unclaimed path claims it. A path the other agent's branch already changed must be claimed first. These files belong to the integrator: `scripts/agents/**`, `.github/**`, `AGENTS.md`, `CLAUDE.md`, the playbook and the process doc.
+3. **Frozen evidence (hook for agents, warning for the owner).** After a lock, run `python3 scripts/agents/freeze_lock.py runs/<study>/lock.json --receipts`. Never modify, delete, rename, re-format or re-run locked sources or receipts.
+4. **Data-exposure gate (honor system plus a record).** A step that reads IS, OOS or reserved prices, or runs an evaluate, needs the owner's GO. Record it with `claims.py go <task> "<owner's exact words>"`.
+5. **Commits and pushes (hook + CI).**
+   - No secrets or excluded files, ever.
+   - Agents never commit `runs/`, `data/`, `logs/` or symlinks.
+   - Agents push only their own `<agent>/*` branch, under the same name. No force-push and no delete. Nobody force-pushes or deletes `main` or `develop`.
+   - The *Agent Guard* workflow re-checks every pull-request commit with the guard from the base branch.
+   - The repo is **public**: everything pushed is public.
+6. **Review and merge.**
+   - Every pull request into `develop` needs:
+     - green CI (`CI Checks`, `Agent Guard`)
+     - a review by the other agent, normally Claude: `claims.py audit <branch> --base origin/develop` plus a code review, posted as a PR review comment
+     - the owner's merge
+   - Agents never merge.
+   - After a merge, the integrator (the main Claude session, on the owner's command) folds `docs/tasks/<task>/CHANGELOG-*.md` into `docs/C22-OPERATIONS-PROCESS.md`. It runs `start_task.sh integrator <task>` (branch `integrator/<task>`) with `AGENT_ID=integrator`, then sends a PR like any other branch. The integrator never commits or pushes on `develop` or `main`.
 7. All owner hard rules above still apply.
 
-Identity: the guard uses the worktree folder name, the tool markers (`CLAUDECODE`, `CODEX_*`) and `AGENT_ID`. Any contradiction between them blocks the commit. `AGENT_ID=owner` or `integrator` is allowed only when the owner explicitly asks for that commit, and never inside an agent worktree. The hooks run a pinned copy of the guard, `.git/agent-guard/claims.py`. The owner installs or refreshes it with `sh scripts/agents/install_hooks.sh`. Never bypass the hooks with `--no-verify`. If the guard blocks you wrongly, report it and do not work around it.
+Identity: the guard uses the tool markers (`CLAUDECODE`, `CODEX_*`), `AGENT_ID` and an agent worktree's folder name. Any contradiction blocks the commit. A Codex session is always `codex`. A Claude session may only be `claude`, or `integrator` when the owner asks. Nobody inside an agent session can be the owner.
+
+Limits: the hooks are local early warnings. An agent that wanted to could still go around them (`core.hooksPath`, plumbing commands, the owner's `gh` login). The real gates are the owner's merge, Claude's review and the CI checks. GitHub branch protection on `develop`/`main` is recommended, but it is a repository setting that only the owner can approve. The hooks run a pinned copy of the guard, `.git/agent-guard/claims.py`. The owner refreshes it with `sh scripts/agents/install_hooks.sh`. Never use `--no-verify`. If the guard blocks you wrongly, report it.
 
 ## Codex and Antigravity Collaboration
 
