@@ -37,8 +37,14 @@ start)
   "$claude" auth status >/dev/null || die "not signed in: run '$claude auth login' first"
   [ -f /etc/systemd/system/claude-rc.service ] || die "run prepare first"
   sudo systemctl enable --now claude-rc.service
-  sleep 15
-  systemctl is-active --quiet claude-rc.service || { journalctl -u claude-rc -n 30 --no-pager; die "claude-rc did not stay up"; }
+  # "active" is not enough: the server can stay up while it waits to exit on an error.
+  # A server that was just closed by hand can hold the folder until the 120 s restart.
+  since=$(systemctl show claude-rc -p ActiveEnterTimestamp --value)
+  for _ in $(seq 1 40); do
+    journalctl -u claude-rc --since "$since" --no-pager | grep -q 'Ready$' && ready=1 && break
+    sleep 5
+  done
+  [ "${ready:-}" = 1 ] || { journalctl -u claude-rc -n 30 --no-pager; die "claude-rc did not report Ready"; }
   echo STARTED
   systemctl is-active c22-selected-execution.service c22-selected-terminal.service
   ;;
