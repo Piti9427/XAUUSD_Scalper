@@ -1,0 +1,22 @@
+[Unit]
+Description=Claude Code Remote Control (owner-approved VM management)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/claude-ops/XAUUSD_Scalper
+Environment=PATH=/home/ubuntu/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/home/ubuntu/.local/bin/claude remote-control --name "Oracle VM C22" --spawn same-dir --capacity 2 --no-create-session-in-dir --settings /etc/claude-rc/settings.json
+Restart=always
+RestartSec=120
+# A deploy started from a session must survive a restart of this service.
+KillMode=process
+# Keep the trading bot first in line for CPU and memory.
+Nice=10
+CPUQuota=150%
+MemoryMax=6G
+OOMScoreAdjust=500
+
+[Install]
+WantedBy=multi-user.target

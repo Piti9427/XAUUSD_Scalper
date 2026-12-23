@@ -1,0 +1,31 @@
+{
+  "disableAutoMode": "disable",
+  "permissions": {
+    "defaultMode": "default",
+    "disableBypassPermissionsMode": "disable",
+    "additionalDirectories": ["/home/ubuntu/c22-demo"],
+    "allow": [
+      "Bash(systemctl status *)",
+      "Bash(systemctl show *)",
+      "Bash(systemctl is-active *)",
+      "Bash(systemctl list-timers *)",
+      "Bash(journalctl *)",
+      "Bash(df *)",
+      "Bash(free *)",
+      "Bash(uptime)",
+      "Bash(git status *)",
+      "Bash(git log *)",
+      "Bash(git fetch origin *)"
+    ],
+    "ask": [
+      "Bash(sudo *)",
+      "Bash(git push *)"
+    ],
+    "deny": [
+      "Read(//home/ubuntu/c22-private/**)",
+      "Read(//home/ubuntu/.ssh/**)",
+      "Read(//etc/c22-trade-notify.env)",
+      "Edit(//home/ubuntu/c22-demo/state/**)"
+    ]
+  }
+}
