@@ -1,0 +1,15 @@
+# Opt-in drop-in for c22-selected-watchdog.service. NOT installed by any release.
+# Install as /etc/systemd/system/c22-selected-watchdog.service.d/notify.conf
+# only after owner approval; see docs/ops/c22-watchdog-alerts.md.
+# Replace selected-REPLACE_ME with the release that contains the expiry alerts.
+[Service]
+WorkingDirectory=
+WorkingDirectory=/home/ubuntu/c22-demo/releases/selected-REPLACE_ME
+# The base unit blanks these names on purpose; clear that before loading the file.
+Environment=
+UnsetEnvironment=
+EnvironmentFile=/etc/c22-watchdog-notify.env
+ExecStart=
+# A fresh --state file: the old one holds months of undelivered local incidents
+# that would otherwise be sent, one per minute, as soon as delivery is enabled.
+ExecStart=/usr/bin/python3 -m scripts.ops.c22_selected_watchdog --notify --journal /home/ubuntu/c22-demo/state/c22-selected-execution.sqlite3 --state /home/ubuntu/c22-demo/state/c22-watchdog-notify.sqlite3 --expected-fingerprint c4020d69b754dfb5 --service c22-selected-execution.service --stale-seconds 180

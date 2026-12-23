@@ -37,6 +37,10 @@ ISSUE_CODES = {"service_" + state for state in SERVICE_STATES} | {
     "exposure_unknown", "market_data_wait_session_unverified", "entry_review_blocked",
     "watchdog_state_invalid",
 }
+ICT = timezone(timedelta(hours=7))
+# Later stages replace earlier ones; each is announced once per policy expiry.
+EXPIRY_STAGES = ("cost_review_due_72h", "cost_review_due_24h", "cost_review_due_6h",
+                 "cost_review_expired")
 
 
 def utc(value):
@@ -44,6 +48,17 @@ def utc(value):
     if not isinstance(stamp, datetime) or stamp.tzinfo is None or stamp.utcoffset() != timedelta(0):
         raise ValueError("watchdog_clock_must_be_aware_utc")
     return stamp
+
+
+def expiry_stage(expires, now):
+    """Derive from the clock so a stopped sender cannot freeze its own due label."""
+    remaining = (utc(expires) - utc(now)).total_seconds()
+    if remaining < 0:
+        return EXPIRY_STAGES[3]
+    for stage, hours in zip(EXPIRY_STAGES[2::-1], (6, 24, 72)):
+        if remaining <= hours * 3600:
+            return stage
+    return None
 
 
 def read_journal(path):
@@ -134,7 +149,14 @@ def evaluate(values, *, now, unit_state, expected_fingerprint, stale_seconds=180
                  and quote_age >= 0)
     if expected_market_wait and valid_age and quote_age > stale_seconds:
         issues.append("market_data_wait_session_unverified")
-    if status in ("BLOCKED", "REJECTED") and not expected_market_wait:
+    # One losing exit per UTC day stops entries by design until 00:00 UTC.
+    # macro_distance_too_small needs no exception: it is a WAIT, never a block.
+    expected_loss_stop = (
+        status == "BLOCKED" and result.get("reason") == "max_daily_losses"
+        and not active and result.get("observed_positions") == 0
+        and not values.get("safety_halt") and result.get("critical") is False
+    )
+    if status in ("BLOCKED", "REJECTED") and not expected_market_wait and not expected_loss_stop:
         issues.append("entry_blocked" if not active else "active_manager_blocked")
     if status == "UNKNOWN" and not active:
         issues.append("exposure_unknown")
@@ -167,13 +189,35 @@ def _put(conn, key, value):
     )
 
 
-def _event(conn, kind, findings, now, unit_state):
+def _event(conn, kind, findings, now, unit_state, **details):
     payload = dict(kind=kind, snapshot=SNAPSHOT, captured_utc=now.isoformat(),
-                   findings=findings, service_state=unit_state)
+                   findings=findings, service_state=unit_state, **details)
     ident = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:32]
     payload["event_id"] = ident
     conn.execute("INSERT OR IGNORE INTO outbox(id,payload) VALUES (?,?)",
                  (ident, json.dumps(payload, sort_keys=True)))
+
+
+def _announce_expiry(conn, expires, now, unit_state):
+    """Queue one notice per stage; a renewed policy has a new expiry and rearms."""
+    if expires is None:
+        return
+    stage = expiry_stage(expires, now)
+    prior = _get(conn, "expiry_notice")
+    prior_stage = (prior.get("stage") if isinstance(prior, dict)
+                   and prior.get("expires_utc") == expires else None)
+    if stage is None or (prior_stage in EXPIRY_STAGES
+                         and EXPIRY_STAGES.index(stage) <= EXPIRY_STAGES.index(prior_stage)):
+        return
+    remaining = (utc(expires) - now).total_seconds() / 3600
+    when = utc(expires).astimezone(ICT).strftime("%Y-%m-%d %H:%M ICT")
+    summary = (f"C22 review/cost policy expired {when}; no new entries until the owner renews it"
+               if remaining < 0 else
+               f"C22 review/cost policy expires {when} (in {remaining:.1f}h); "
+               "new entries stop then unless the owner renews it")
+    _event(conn, "C22_REVIEW_EXPIRY", [stage], now, unit_state,
+           policy_expires_utc=expires, summary=summary)
+    _put(conn, "expiry_notice", dict(expires_utc=expires, stage=stage))
 
 
 def _deliver(conn, notify, now):
@@ -315,6 +359,7 @@ def check_once(*, journal, state, now, expected_fingerprint, notify=None,
                 _event(conn, "C22_WATCHDOG_ALERT", issues, now, observed["service"])
                 incident["announced"] = True
         _put(conn, "incident", incident)
+        _announce_expiry(conn, observed.get("policy_expires_utc"), now, observed["service"])
         conn.commit()
         delivery = _deliver(conn, notify, now)
         pending = conn.execute("SELECT count(*) FROM outbox WHERE delivered=0").fetchone()[0]

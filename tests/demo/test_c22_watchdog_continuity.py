@@ -120,6 +120,104 @@ class WatchdogContinuityTests(unittest.TestCase):
         self.assertIn("entry_review_blocked", result["findings"])
         self.assertTrue(result["critical"])
 
+    def review(self, expires, **fields):
+        self.fixture.values["last_result"]["execution_review"] = dict(
+            status="VALID", policy_expires_utc=expires.isoformat(), **fields
+        )
+
+    def expiry_events(self):
+        return [
+            call.args[0]
+            for call in self.fixture.notify.call_args_list
+            if call.args[0]["kind"] == "C22_REVIEW_EXPIRY"
+        ]
+
+    def test_review_expiry_notifies_once_per_stage_across_restarts(self):
+        expires = NOW + timedelta(hours=73)
+        self.review(expires)
+        for hours in (0, 1.1, 2, 49, 49.1, 67, 67.1):
+            result = self.sample(hours * 3600)
+            self.assertFalse(result["critical"])
+        self.assertEqual(
+            [event["findings"] for event in self.expiry_events()],
+            [["cost_review_due_72h"], ["cost_review_due_24h"], ["cost_review_due_6h"]],
+        )
+        # The policy clock decides, even when the sender stops refreshing its own label.
+        self.fixture.run_check(now=expires + timedelta(seconds=1))
+        self.fixture.run_check(now=expires + timedelta(seconds=61))
+        self.fixture.run_check(now=expires + timedelta(seconds=121))
+        events = self.expiry_events()
+        self.assertEqual(len(events), 4)
+        self.assertEqual(events[-1]["findings"], ["cost_review_expired"])
+        self.assertEqual(events[-1]["policy_expires_utc"], expires.isoformat())
+        self.assertIn("2026-10-29 20:00 ICT", events[-1]["summary"])
+        self.assertTrue(events[-1]["summary"].isascii())
+
+    def test_first_observation_late_in_cycle_sends_only_the_current_stage(self):
+        self.review(NOW + timedelta(hours=5))
+        self.sample(0)
+        self.sample(60)
+        self.assertEqual(
+            [event["findings"] for event in self.expiry_events()], [["cost_review_due_6h"]]
+        )
+
+    def test_renewal_rearms_expiry_notices_and_missing_expiry_does_not(self):
+        self.review(NOW + timedelta(hours=5))
+        self.sample(0)
+        self.fixture.values["last_result"]["execution_review"] = {}
+        self.sample(60)
+        self.review(NOW + timedelta(hours=5))
+        self.sample(120)
+        self.assertEqual(len(self.expiry_events()), 1)
+        self.review(NOW + timedelta(hours=168))
+        self.sample(180)
+        self.assertEqual(len(self.expiry_events()), 1)
+        self.sample(97 * 3600)
+        self.assertEqual(self.expiry_events()[-1]["findings"], ["cost_review_due_72h"])
+        self.assertEqual(len(self.expiry_events()), 2)
+
+    def test_corrupt_expiry_memory_renotifies_instead_of_crashing(self):
+        self.review(NOW + timedelta(hours=5))
+        self.sample(0)
+        with closing(sqlite3.connect(self.fixture.state)) as conn:
+            conn.execute("UPDATE state SET value='[1]' WHERE key='expiry_notice'")
+            conn.commit()
+        self.sample(60)
+        self.assertEqual(len(self.expiry_events()), 2)
+
+    def test_daily_loss_stop_is_expected_only_while_flat_and_unhalted(self):
+        flat = dict(critical=False, observed_positions=0, position_protection="flat")
+        for seconds in (0, 180, 3600):
+            result = self.sample(seconds, status="BLOCKED", reason="max_daily_losses", **flat)
+            self.assertEqual(result["status"], "HEALTHY")
+            self.assertEqual(result["findings"], [])
+        self.fixture.notify.assert_not_called()
+        for change in (
+            dict(observed_positions=1),
+            dict(observed_positions=None),
+            dict(critical=True),
+        ):
+            result = self.sample(
+                3700, status="BLOCKED", reason="max_daily_losses", **(flat | change)
+            )
+            self.assertIn("entry_blocked", result["findings"])
+        self.fixture.values["safety_halt"] = "halt"
+        result = self.sample(3800, status="BLOCKED", reason="max_daily_losses", **flat)
+        self.assertIn("entry_blocked", result["findings"])
+        self.assertIn("safety_halt", result["findings"])
+
+    def test_daily_loss_stop_does_not_hide_an_invalid_review(self):
+        self.review(NOW - timedelta(seconds=1))
+        self.fixture.values["last_result"]["execution_review"]["status"] = "BLOCKED"
+        result = self.sample(0, status="BLOCKED", reason="max_daily_losses")
+        self.assertEqual(result["findings"], ["entry_review_blocked"])
+
+    def test_macro_distance_wait_is_a_healthy_strategy_gate(self):
+        for seconds in (0, 180, 3600):
+            result = self.sample(seconds, status="WAIT", reason="macro_distance_too_small")
+            self.assertEqual(result["status"], "HEALTHY")
+        self.fixture.notify.assert_not_called()
+
     def test_malformed_review_due_and_status_cannot_crash_observer_or_leak_payload(self):
         self.fixture.values["last_result"]["execution_review"] = dict(status="VALID", policy_due=[])
         result = self.sample(0)
