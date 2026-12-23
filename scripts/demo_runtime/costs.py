@@ -248,7 +248,8 @@ def validate_evidence(raw, *, spec=None, diagnostics=None):
         }
         if not required.issubset(fields):
             return _diagnose(diagnostics, stage, "cost_spec_required_fields_missing")
-        if any(not math.isfinite(float(v)) for v in fields.values()):
+        if (any(not math.isfinite(float(v)) for v in fields.values())
+                or any(not _readable_swap(fields[key]) for key in SWAP_BAND_FIELDS)):
             return _diagnose(diagnostics, stage, "cost_spec_stored_value_invalid")
         try:
             band = swap_band(raw)
@@ -276,7 +277,8 @@ def validate_evidence(raw, *, spec=None, diagnostics=None):
                     # versus the stored value is reported by swap_observation(), never
                     # refused. Unreadable values fall through to cost_spec_mismatch.
                     continue
-                if observed != value:
+                # Never use equality for an unreadable swap rate: False == 0.0, True == 1.0.
+                if key in SWAP_BAND_FIELDS or observed != value:
                     facts = {"field": "UNRECOGNIZED_SPEC_FIELD"}
                     if key in _SPEC_DIAGNOSTIC_FIELDS:
                         facts = dict(field=key, expected=_safe_spec_number(value),
