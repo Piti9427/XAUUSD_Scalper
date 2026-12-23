@@ -93,10 +93,15 @@ class CostReviewTests(unittest.TestCase):
                     self.run_review()
 
     def test_spec_drift_missing_calendar_and_charged_deal_fail_closed(self):
-        self.broker["spec"]["swap_long"] -= 1
+        stored = self.broker["spec"]["swap_long"]
+        self.broker["spec"]["swap_long"] = stored - 1
+        reviewed = self.run_review()
+        self.assertEqual(reviewed["evidence"]["spec"]["document"]["fields"]["swap_long"], stored)
+        self.assertNotIn("execution_authorized", reviewed)
+        self.broker["spec"]["swap_long"] = None
         with self.assertRaisesRegex(ValueError, "spec changed"):
             self.run_review()
-        self.broker["spec"]["swap_long"] += 1
+        self.broker["spec"]["swap_long"] = stored
         self.broker["history_deals"].append(dict(type=0, commission=-0.1, fee=0))
         with self.assertRaisesRegex(ValueError, "charges contradict"):
             self.run_review()

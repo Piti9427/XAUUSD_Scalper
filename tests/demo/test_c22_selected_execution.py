@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from copy import deepcopy
 
-from scripts.c22_selected.execution import install_execution_review
+from scripts.c22_selected.execution import ExecutionReview, install_execution_review
 from scripts.c22_selected.runner import SelectedDemoRunner
 from scripts.c22_selected.strategy import CANDIDATE_ID, MAGIC, SNAPSHOT
 from tests.demo.test_c22_selected_runner import SelectedBroker, selected_config
@@ -57,6 +57,32 @@ def review_fixture(runner, now):
             )
         },
     }
+
+
+def assert_review_denied(test, runner, broker, path, code):
+    """The validator rejects approval. Flat startup must survive with entries blocked."""
+    accepted = runner.journal.get("selected_execution_review_sha256")
+    review = ExecutionReview(path)
+    with test.assertRaisesRegex(ValueError, "^selected_execution_review_invalid$"):
+        review.check(runner, broker.now, record=True)
+    test.assertEqual(review.last_diagnostics["code"], code)
+
+    install_execution_review(runner, path, now=broker.now)
+    event = runner.journal.conn.execute(
+        "SELECT payload FROM audit_events ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+    blocked = json.loads(event[0])
+    test.assertEqual(blocked["kind"], "EXECUTION_REVIEW_STARTUP_BLOCKED")
+    test.assertEqual(blocked["code"], code)
+    test.assertIs(blocked["entries_blocked"], True)
+    test.assertIs(blocked["requires_operator"], True)
+    result = runner.cycle(now=broker.now)
+    test.assertEqual(result["status"], "BLOCKED", result)
+    test.assertEqual(result["reason"], "selected_execution_review_invalid")
+    test.assertEqual(runner.journal.get("selected_execution_review_sha256"), accepted)
+    test.assertIsNone(runner.journal.get("active"))
+    broker.order_check.assert_not_called()
+    broker.order_send.assert_not_called()
 
 
 class SelectedExecutionTests(unittest.TestCase):
@@ -135,9 +161,8 @@ class SelectedExecutionTests(unittest.TestCase):
                     report["captured_utc"] = (self.broker.now - timedelta(minutes=6)).isoformat()
                 review["readiness_sha256"] = canonical_hash(report)
                 self.publish(review)
-                with self.assertRaisesRegex(ValueError, "selected_execution_review_invalid"):
-                    install_execution_review(runner, self.path, now=self.broker.now)
-                self.broker.order_send.assert_not_called()
+                code = "review_initial_stale" if failure == "stale" else "review_binding_mismatch"
+                assert_review_denied(self, runner, self.broker, self.path, code)
 
     def test_removing_review_after_start_blocks_a_new_entry(self):
         runner = self.runner()

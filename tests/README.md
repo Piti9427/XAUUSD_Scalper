@@ -16,7 +16,10 @@ Native C++ harness files keep their existing paths.
 | fixtures/ | — | Shared fixed inputs |
 
 ```bash
-# Existing repository interface: every group discovered recursively.
+# Use a clean Python 3.10 or 3.11 development environment.
+.venv/bin/python -m pip install -r requirements-dev.txt
+
+# Every group discovered recursively.
 .venv/bin/python -m unittest discover -s tests
 
 # Focused interfaces with package-qualified imports.
@@ -32,3 +35,13 @@ use the same filename beneath its family for current execution. Current coverage
 inventory references the new locations. Test fixture imports use `tests.<family>`;
 do not reintroduce `PYTHONPATH=tests` or duplicate compatibility test files.
 No test command here authorizes native Tester economics or Demo order sending.
+
+The development requirements include the application dependencies, Numba and
+PyArrow. Use package-qualified names for focused tests so Python 3.10 also loads
+the test-only `file_digest` and `TestCase.enterContext` compatibility functions.
+
+The R32 and R33 historical integration classes require separate owner GO under
+`AGENTS.md`. Ordinary discovery leaves both off, even when archives are present.
+After recording GO, the matching opt-in is `XAUUSD_TEST_R32_IS=1` or
+`XAUUSD_TEST_R33_IS=1` for that invocation only. Missing inputs then fail the
+requested integration. Access-denial and deterministic placebo tests run offline.

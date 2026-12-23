@@ -1,8 +1,8 @@
 """Paired research contracts, causal H4 and swap/account-path regression seams."""
 
-import importlib.util
+import hashlib
+import json
 from pathlib import Path
-import subprocess
 import tempfile
 import unittest
 
@@ -30,29 +30,20 @@ class SwapTests(unittest.TestCase):
         np.testing.assert_allclose(schedule.amount(stamps[0], stamps, -1, 1), 0)
 
     def test_default_replay_unchanged(self):
-        # Execute actual starting-HEAD implementation, not a second call to new code.
-        source = subprocess.check_output(
-            [
-                "git",
-                "show",
-                "ab4916c178ffb1ca926f74ae36742fd27af3c954:scripts/research/breakout_replay.py",
-            ],
-            text=True,
-        )
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "legacy.py"
-            path.write_text(source)
-            spec = importlib.util.spec_from_file_location("scripts.research.legacy_control", path)
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-            frame, ticks = sample()
-            for costs in (Costs(), Costs(extra_spread=0.2, slippage=0.1)):
-                with self.subTest(costs=costs):
-                    expected = module.replay(
-                        frame, ticks, BROKER, Rules(), costs, start=START, end=END
-                    )
-                    actual = replay(frame, ticks, BROKER, Rules(), costs, start=START, end=END)
-                    self.assertEqual(expected, actual)
+        # Full synthetic results from scripts/research/breakout_replay.py at
+        # ab4916c178ffb1ca926f74ae36742fd27af3c954. CI checks out only the tip.
+        frame, ticks = sample()
+        for costs, expected in (
+            (Costs(), "a63a262016ca824bc883e60ee588b50475d8969dc3c1ce08f54bca098d6d5793"),
+            (
+                Costs(extra_spread=0.2, slippage=0.1),
+                "e789b0265eaa00804986134d51a80c7c8f8cd449efc422e38bf03e830dc5b94a",
+            ),
+        ):
+            with self.subTest(costs=costs):
+                actual = replay(frame, ticks, BROKER, Rules(), costs, start=START, end=END)
+                payload = json.dumps(actual, sort_keys=True, allow_nan=False).encode()
+                self.assertEqual(hashlib.sha256(payload).hexdigest(), expected)
 
     def test_swap_changes_next_risk_admission(self):
         frame, _ = sample()

@@ -1,8 +1,8 @@
 """F2 (2026-11-12): an invalid review at flat startup blocks entries but must not crash-loop the sender.
 
 On the VM a cost-policy expiry made the startup review invalid, the process exited, and systemd
-restarted it 13,805 times over 4 days. install_execution_review keeps raising (initial-acceptance
-contract); only the CLI now keeps the process alive with admissions blocked.
+restarted it 13,805 times over 4 days. The validator rejects the review and the installer
+keeps the process alive with admissions blocked.
 """
 
 from contextlib import redirect_stdout
@@ -61,7 +61,7 @@ class SelectedStartupReviewTests(unittest.TestCase):
         env = {
             "XAUUSD_MT5_LOGIN": "123",
             "XAUUSD_MT5_SERVER": "Exness-Demo",
-            "XAUUSD_MT5_PASSWORD": "fixture",
+            "XAUUSD_MT5_PASSWORD": "<SECRET-test-placeholder>",
             "MT5_ENABLE_DEMO_ORDER_SEND": "1",
             "MT5_TERMINAL_PATH": r"C:\C22Demo\terminal64.exe",
         }

@@ -10,6 +10,7 @@ import unittest
 from scripts.c22_selected.execution import canonical_hash, install_execution_review
 from scripts.c22_selected.runner import SelectedDemoRunner
 from scripts.c22_selected.strategy import CANDIDATE_ID, MAGIC, SNAPSHOT
+from tests.demo.test_c22_selected_execution import assert_review_denied
 from tests.demo.test_c22_selected_runner import SelectedBroker, selected_config
 from tests.demo.test_demo_containment import policy_v2
 
@@ -200,10 +201,11 @@ class ArmedTrialTests(unittest.TestCase):
                     review["arm_not_before_utc"] = broker.now.replace(tzinfo=None).isoformat()
                 review["readiness_sha256"] = canonical_hash(review["readiness"])
                 path = self.publish(review)
-                with self.assertRaisesRegex(ValueError, "selected_execution_review_invalid"):
-                    install_execution_review(runner, path, now=broker.now)
+                code = {"policy": "cost_policy_changed", "naive_start": "review_malformed"}.get(
+                    failure, "review_binding_mismatch"
+                )
+                assert_review_denied(self, runner, broker, path, code)
                 runner.policy = policy
-                broker.order_send.assert_not_called()
 
     def test_revoked_trial_permission_does_not_stop_existing_buy_and_sell_be(self):
         for side in (1, -1):
@@ -242,7 +244,7 @@ class ArmedTrialTests(unittest.TestCase):
         self.assertEqual(result["status"], "UNKNOWN", result)
         self.assertEqual(broker.order_send.call_count, 1)
 
-    def test_trial_still_blocks_actual_negative_swap_discrepancy(self):
+    def trial_with_prior_charge(self, *, fee=False):
         broker = monday_broker(1)
         runner = self.runner(broker)
         prior_day = broker.now - timedelta(days=1)
@@ -259,11 +261,40 @@ class ArmedTrialTests(unittest.TestCase):
         # Closed selected SELL has a negative swap although this fixture's
         # Sunday/no-rollover interval expects zero. Its cooldown already ended.
         broker.closed_loss(int((broker.now - timedelta(hours=13)).timestamp() * 1000), net=-0.1)
+        if fee:
+            # Keep the same reconciled cash loss, but attribute it to a tariff violation.
+            exit_deal = broker.deals[-1]
+            exit_deal.fee, exit_deal.swap = exit_deal.swap, 0.0
         path = self.publish(armed_review(runner, broker.now))
         install_execution_review(runner, path, now=broker.now)
+        return runner, broker
+
+    def test_trial_journals_negative_swap_drift_with_exact_position_and_amount(self):
+        runner, broker = self.trial_with_prior_charge()
+        result = runner.cycle(now=broker.now)
+        self.assertEqual(result["status"], "FILLED", result)
+        self.assertEqual(broker.order_send.call_count, 1)
+        warnings = [
+            dict(
+                position_id=99,
+                expected_swap=0.0,
+                observed_swap=-0.1,
+                delta=-0.1,
+                state="SWAP_LEDGER_DRIFT_WARN",
+            )
+        ]
+        self.assertEqual(result["swap_ledger_warnings"], warnings)
+        rows = runner.journal.conn.execute(
+            "SELECT payload FROM audit_events WHERE json_extract(payload,'$.kind')='SWAP_DRIFT_WARN'"
+        ).fetchall()
+        self.assertEqual([json.loads(row[0])["swap_ledger_warnings"] for row in rows], [warnings])
+
+    def test_trial_still_blocks_unreviewed_fee(self):
+        runner, broker = self.trial_with_prior_charge(fee=True)
         result = runner.cycle(now=broker.now)
         self.assertEqual(result["status"], "BLOCKED", result)
         self.assertEqual(result["reason"], "cost_broker_deal_drift", result)
+        broker.order_check.assert_not_called()
         broker.order_send.assert_not_called()
 
     def test_armed_permission_never_allows_a_real_account(self):
@@ -285,9 +316,7 @@ class ArmedTrialTests(unittest.TestCase):
         review["approved_utc"] = stamp
         review["readiness"]["captured_utc"] = stamp
         review["readiness_sha256"] = canonical_hash(review["readiness"])
-        with self.assertRaisesRegex(ValueError, "selected_execution_review_invalid"):
-            install_execution_review(runner, self.publish(review), now=broker.now)
-        broker.order_send.assert_not_called()
+        assert_review_denied(self, runner, broker, self.publish(review), "review_initial_stale")
 
     def test_changed_raw_review_bytes_cannot_reuse_an_old_armed_acceptance(self):
         broker = monday_broker(1)
@@ -301,6 +330,4 @@ class ArmedTrialTests(unittest.TestCase):
         broker.tick.time_msc += 6 * 60 * 1000
         restarted = self.runner(broker)
         restarted.policy = original_policy
-        with self.assertRaisesRegex(ValueError, "selected_execution_review_invalid"):
-            install_execution_review(restarted, path, now=broker.now)
-        broker.order_send.assert_not_called()
+        assert_review_denied(self, restarted, broker, path, "review_initial_stale")

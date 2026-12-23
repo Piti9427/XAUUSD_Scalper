@@ -6,6 +6,7 @@ from io import StringIO
 import json
 from pathlib import Path
 import sqlite3
+import sys
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -17,9 +18,21 @@ from scripts.demo_runtime.journal import Journal
 
 NOW = datetime(2026, 10, 31, 1, 35, 8, tzinfo=timezone.utc)
 PRIVATE = "PRIVATE-fixture /customer/path SELECT hidden FROM private_table"
+# Python 3.11 added SQLite result constants and native error metadata.
+NATIVE_SQLITE_METADATA = sys.version_info >= (3, 11)
 
 
-def sqlite_fault(code=sqlite3.SQLITE_BUSY, name="SQLITE_BUSY"):
+def expected_native_details(code, name):
+    if not NATIVE_SQLITE_METADATA:
+        return {
+            "sqlite_errorcode": None,
+            "sqlite_errorname": "UNKNOWN",
+            "sqlite_primary_code": None,
+        }
+    return {"sqlite_errorcode": code, "sqlite_errorname": name, "sqlite_primary_code": code & 0xFF}
+
+
+def sqlite_fault(code=5, name="SQLITE_BUSY"):
     error = sqlite3.OperationalError(PRIVATE)
     error.sqlite_errorcode = code
     error.sqlite_errorname = name
@@ -91,7 +104,7 @@ class RuntimeSqliteDiagnosticsTests(unittest.TestCase):
                     record["details"],
                     {
                         "sqlite_errorcode": code,
-                        "sqlite_errorname": name,
+                        "sqlite_errorname": name if NATIVE_SQLITE_METADATA else "UNKNOWN",
                         "sqlite_primary_code": code & 0xFF,
                     },
                 )
@@ -123,14 +136,7 @@ class RuntimeSqliteDiagnosticsTests(unittest.TestCase):
                         record = self.record(error)
                     else:
                         self.fail("Expected real SQLite fixture error")
-                    self.assertEqual(
-                        record["details"],
-                        {
-                            "sqlite_errorcode": code,
-                            "sqlite_errorname": name,
-                            "sqlite_primary_code": code & 0xFF,
-                        },
-                    )
+                    self.assertEqual(record["details"], expected_native_details(code, name))
                     self.assert_private(record)
 
     def test_missing_malformed_and_unknown_native_metadata_stays_honest(self):
@@ -221,7 +227,7 @@ class RuntimeSqliteDiagnosticsTests(unittest.TestCase):
                 "exception_type": "OperationalError",
                 "cause_chain": [{"exception_type": "OperationalError", "frames": []}],
                 "sqlite_errorcode": 13,
-                "sqlite_errorname": "SQLITE_FULL",
+                "sqlite_errorname": "SQLITE_FULL" if NATIVE_SQLITE_METADATA else "UNKNOWN",
                 "sqlite_primary_code": 13,
             },
         )
@@ -257,7 +263,13 @@ class RuntimeSqliteDiagnosticsTests(unittest.TestCase):
         self.assert_private(record)
 
     def test_current_cycle_to_real_cli_keeps_exit_shutdown_and_no_order(self):
-        error, sdk = sqlite_fault(10, "SQLITE_IOERR"), Mock()
+        # Exercise the native exception shape seen by the journal's busy-error check.
+        error = (
+            sqlite_fault(10, "SQLITE_IOERR")
+            if NATIVE_SQLITE_METADATA
+            else sqlite3.OperationalError(PRIVATE)
+        )
+        sdk = Mock()
         journal = commit_failure_journal(error)
         self.addCleanup(journal.close)
         runner = selected_runner.SelectedDemoRunner.__new__(selected_runner.SelectedDemoRunner)
@@ -313,7 +325,7 @@ class RuntimeSqliteDiagnosticsTests(unittest.TestCase):
         self.assertEqual(payload["failure"]["stage"], "cli.cycle")
         self.assertEqual(payload["failure"]["code"], "runtime_exception")
         self.assertEqual(payload["failure"]["origin"]["function"], "put")
-        self.assertEqual(payload["failure"]["details"]["sqlite_errorcode"], 10)
+        self.assertEqual(payload["failure"]["details"], expected_native_details(10, "SQLITE_IOERR"))
         self.assertEqual(
             [frame["path"] for frame in payload["failure"]["cause_chain"][0]["frames"]],
             [
