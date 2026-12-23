@@ -4,7 +4,7 @@
 
 - ที่อยู่หลักใน repo บน Mac: [`docs/C22-OPERATIONS-PROCESS.md`](C22-OPERATIONS-PROCESS.md) (`~/my-agents/XAUUSD_Scalper/docs/C22-OPERATIONS-PROCESS.md`)
 - สำเนาบน box: `/workspace/c22-trade-journal/docs-living/C22-OPERATIONS-PROCESS.md`
-- อัปเดตล่าสุด: 20 ธ.ค. 2026 14:06 ICT (workflow branch ต่อ task + PR เข้า develop; push develop)
+- อัปเดตล่าสุด: 23 ธ.ค. 2026 (ข้อ 1–5 ปรับเป็น release 5751 ตามที่อ่าน VM แบบอ่านอย่างเดียว 23 ธ.ค. 11:56 ICT)
 - สถานะ git: เจ้าของสั่งเมื่อ 25 พ.ย. 2026 16:21 ICT ให้ commit ซอร์สของ release `selected-ff17a3a8c0890cb0` (สัญญา `7fe09f7246068bc9`, F2+F3) เข้า branch `feature/smc-v2-hardening` แล้ว push ให้ตรงกับ origin งาน local ที่ไม่ได้อยู่ใน release นี้ (แถบสวอป 5%, timeout 120 วินาที, intrabar BE แบบสังเกต) ไม่ได้ถูกใส่ใน commit นั้น
 - **ห้ามใส่ค่าลับในไฟล์นี้** (รหัสผ่าน MT5, webhook URL/token, เนื้อหา private key, API key) ใส่ได้เฉพาะชื่อไฟล์ ชื่อตัวแปร และที่อยู่ของไฟล์ลับ
 - ตัวเลขทุกตัวมาจาก VM, journal, repo, ไฟล์บน box, memory หรือบทสนทนา หากยังตรวจไม่ได้จะเขียนว่า **ยังไม่ยืนยัน**
@@ -17,7 +17,7 @@
 
 ## 1. ภาพรวมและเป้าหมาย
 
-บอทที่รันอยู่คือ **C22 Selected26b8** (ไม่ใช่ C22+H4 รุ่นเก่าใน `docs/README.md` ช่วงต้น) เข้าออเดอร์บนแท่ง M15 โดยดูทิศทางมหภาคจาก H4 ถือได้ครั้งละ 1 position
+บอทที่รันอยู่คือ **C22 Selected** release **5751** ตั้งแต่ 2 ธ.ค. 2026 07:33 ICT ชื่อเดิม Selected26b8 ยังใช้ใน snapshot (ไม่ใช่ C22+H4 รุ่นเก่าใน `docs/README.md` ช่วงต้น) เข้าออเดอร์บนแท่ง M15 โดยดูทิศทางมหภาคจาก H4 ถือได้ครั้งละ 1 position
 
 | รายการ | ค่า |
 |---|---|
@@ -25,7 +25,7 @@
 | เซิร์ฟเวอร์ | Exness-MT5Trial7 (Trial7) |
 | สัญลักษณ์ | `XAUUSDm` |
 | ประเภทบัญชี (จาก cost policy) | Standard Demo, ค่าคอมมิชชัน 0 ต่อล็อต (ไป-กลับ) |
-| ล็อต | `0.01` |
+| ล็อต | `0.01` หรือ `0.02` (`allowed_lots [0.01, 0.02]` ตาม changelog 2 ธ.ค.) |
 | Magic | `22261025` |
 | Snapshot | `RESEARCH-C22-SELECTED-20261025-26B8` |
 | เงินจริง | ห้าม (`real_money: PROHIBITED`) มีเพียง sender เดียวต่อบัญชี |
@@ -112,8 +112,9 @@ ssh -i /Users/nopparuj/ssh-keys/ssh-key-2026-06-16.key -o BatchMode=yes -o Ident
 | Path | ความหมาย |
 |---|---|
 | `releases/selected-<16hex>/` | ต้นไม้ release ที่ไม่แก้ ต้องมี `release.sha256` และ `data` เป็น symlink ไป `releases/d091bc6b810e792c/data` |
-| `releases/selected-ff17a3a8c0890cb0/` | **release ฝั่ง execution ที่ใช้จริงตอนนี้** |
-| `releases/selected-88a0a196a71f16c7/` | เป้า rollback ของ F2 (SWAP_DRIFT_WARN, สัญญา 26b8) |
+| `releases/selected-24f6df0a526759a5/` | **release ฝั่ง execution ที่ใช้จริงตอนนี้ (5751)** ตรวจ 23 ธ.ค. 11:56 ICT |
+| `releases/selected-ff17a3a8c0890cb0/` | F2+F3 (24 พ.ย. – 2 ธ.ค.) เป้า rollback ของ 5751 |
+| `releases/selected-88a0a196a71f16c7/` | เป้า rollback ของ F2 ในอดีต (SWAP_DRIFT_WARN, สัญญา 26b8) |
 | `releases/selected-6d7b9c468a0947e2/` | Fix A + D2 (18 พ.ย.) ถูกแทนที่แล้ว |
 | `releases/selected-8de9baeca0446d16/` | ยังเป็น WorkingDirectory ของยูนิต backup |
 | `releases/selected-9cfc54a3dc78f0ae/` | WorkingDirectory ของยูนิตเทอร์มินัล MT5 |
@@ -122,7 +123,9 @@ ssh -i /Users/nopparuj/ssh-keys/ssh-key-2026-06-16.key -o BatchMode=yes -o Ident
 | `state/c22-selected-execution.sqlite3` | journal ของบอท (โหมด `delete` ไม่ใช่ WAL) ขนาดที่เห็น 25 พ.ย. ประมาณ 3.4 GB |
 | `state/c22-selected-execution-review.json` | symlink ไป review ที่ใช้อยู่ |
 | `state/cost-policy-runtime.json` | symlink ไป cost policy ที่ใช้อยู่ |
-| `state/c22-selected-execution-bars.csv` | แคชแท่ง (ผูกสัญญา `7fe09f7246068bc9`) |
+| `state/c22-selected-execution-bars.csv` | แคชแท่ง (ต้องผูกกับสัญญาที่รันอยู่ คือ `98d2a6ae846ae160`) |
+| `state/staging-5751-20261129/` | ชุด deploy/rollback ของ 5751 (`prepare-release.sh`, `go-deploy.sh`, `rollback.sh`) |
+| `state/staging-5751-20261216/renew-v6-5751/` | kit ต่ออายุของรอบ 16 ธ.ค. (ทำสำเนาก่อนใช้รอบใหม่) |
 | `state/staging-f2-20261124/` | ชุด deploy/rollback ของ F2+F3 และ kit `renew-v6-f2/` |
 | `state/staging-swapwarn-20261124/` | ชุดของ release 88a0 (SWAP_DRIFT_WARN) |
 | `preparation/` | ผลลัพธ์ review / renewal ทีละครั้ง |
@@ -131,13 +134,13 @@ ssh -i /Users/nopparuj/ssh-keys/ssh-key-2026-06-16.key -o BatchMode=yes -o Ident
 
 ตารางใน SQLite: `audit_events` (append-only มี trigger ห้ามลบ/แก้), `events` (คิวแจ้งเตือน), `deliveries`, `kv` (สถานะปัจจุบัน เช่น `last_result`, `day`, `utc_boundary_mark`) การอ่านใช้โหมดอ่านอย่างเดียว `mode=ro` ให้อ่านสั้น และเลี่ยงช่วง 21:50 UTC (04:50 ICT)
 
-### 2.5 systemd (สถานะที่ตรวจ 25 พ.ย. 11:52 ICT)
+### 2.5 systemd (ตาราง ณ 25 พ.ย. 11:52 ICT; แถว execution ตรวจใหม่ 23 ธ.ค. 11:56 ICT)
 
 บริการที่ต้อง active ตอนตลาดเปิด: `c22-selected-execution`, `c22-selected-terminal`, `c22-trade-notify` ทั้งสามตัวตอนตรวจเป็น `active/running` และ `NRestarts=0`
 
 | ยูนิต | บทบาท | หมายเหตุ |
 |---|---|---|
-| `c22-selected-execution.service` | sender / บอท | WorkingDirectory = `releases/selected-ff17a3a8c0890cb0` เริ่ม 24 พ.ย. 13:01:30 UTC (20:01:30 ICT) ต้องผ่าน `sha256sum --check release.sha256` และ `data` ต้องชี้ไป `releases/d091bc6b810e792c/data` ห้ามรันพร้อม shadow/demo execution ตัวเก่า Drop-in `20-restart-backoff.conf`: `RestartSec=10`, `RestartSteps=4`, `RestartMaxDelaySec=60`, `StartLimitIntervalSec=0` (systemd ต้องไม่เลิกดูแลถ้ามี position) |
+| `c22-selected-execution.service` | sender / บอท | WorkingDirectory = `releases/selected-24f6df0a526759a5` `active/running`, `NRestarts=0` ตอนตรวจ 23 ธ.ค. 11:56 ICT (ก่อนต่ออายุ 12:02 ICT) ต้องผ่าน `sha256sum --check release.sha256` และ `data` ต้องชี้ไป `releases/d091bc6b810e792c/data` ห้ามรันพร้อม shadow/demo execution ตัวเก่า Drop-in `20-restart-backoff.conf`: `RestartSec=10`, `RestartSteps=4`, `RestartMaxDelaySec=60`, `StartLimitIntervalSec=0` (systemd ต้องไม่เลิกดูแลถ้ามี position) |
 | `c22-selected-terminal.service` | เทอร์มินัล MT5 แยก | เริ่มค้างมาตั้งแต่ 21 พ.ย. 16:00:23 UTC (23:00:23 ICT) release `selected-9cfc54a3dc78f0ae` |
 | `c22-trade-notify.service` | เฝ้า journal แล้วยิง webhook เมื่อมีไม้หรือปัญหาสุขภาพ | อ่าน EnvironmentFile `/etc/c22-trade-notify.env` ตัวโปรเซสไม่เปิดไฟล์ลับเอง heartbeat ประมาณทุก 6 ชม. ตาม handoff |
 | `c22-selected-watchdog.timer` / `.service` | ผู้สังเกตสุขภาพแบบอ่านอย่างเดียว ประมาณทุก 60 วินาที | คาด fingerprint `c4020d69b754dfb5`, stale 180 วินาที |
@@ -150,9 +153,42 @@ ssh -i /Users/nopparuj/ssh-keys/ssh-key-2026-06-16.key -o BatchMode=yes -o Ident
 
 ## 3. Strategy ที่ใช้ตอนนี้
 
-สัญญา live: `7fe09f7246068bc9` = สูตร 26b8 (`26b8bcd69e043653`) + **F2** + **F3** เปลี่ยน `contract_id` เพราะ `max_daily_losses` เป็นฟิลด์ใน Rules snapshot และ magic เท่าเดิม
+สัญญา live: `98d2a6ae846ae160` (`c22-5751`, `research_key 57511fc5eecd32d5`) release `selected-24f6df0a526759a5` ตั้งแต่ 2 ธ.ค. 2026 07:33 ICT แทน ff17 (`7fe09f7246068bc9`)
 
-### 3.1 จุดเข้า–ออก (สูตร 26b8 ที่ยังใช้)
+### 3.0 5751 (สูตรที่ใช้ตอนนี้)
+
+อ่านจากซอร์สของ release live: [`s5751.py`](../deploy/vm-snapshot/2026-12-23/release/selected-24f6df0a526759a5/scripts/c22_selected/s5751.py) (สำเนาในโฟลเดอร์ snapshot; โค้ดใน `scripts/c22_selected/` ของ repo ยังเป็น ff17)
+
+| รายการ | ขา A | ขา B |
+|---|---|---|
+| ใช้ใน regime | แนวโน้มที่ผันผวนสูง (1, 3) | ทุก regime |
+| SELL | MACD(12,26,9) ตัดลงใต้ศูนย์ | ทะลุโลว์ของช่วง 00–08 UTC ครั้งแรก ระหว่าง 08–16 UTC |
+| BUY | ทะลุขอบบน Bollinger(20,2) | ทะลุ Keltner (EMA20 + 1 ATR) |
+| ตัวกรองทิศทาง | ฝั่งของ H1 EMA200 | แนวโน้ม SMA50/200 ของ H1 และ H4 และฝั่งของ M15 EMA50 |
+| ระยะจาก H4 EMA200 | อย่างน้อย 20 ATR | อย่างน้อย 10 ATR |
+| ตัวกรองอื่น | แท่ง BUY ไม่เกิน 1 ATR, ATR percentile ไม่เกิน 0.5, ห่าง M15 EMA50 ไม่เกิน 1.5 ATR | แท่ง BUY ไม่เกิน 1 ATR |
+| ชั่วโมงตัดสินใจ (UTC) | 00 ถึงก่อน 21 | 12 ถึงก่อน 21 |
+| SL | 3.5 ATR | 3 ATR |
+| TP | SELL 3R / BUY 4R | SELL 3R / BUY 4R |
+| BE / trail | ไม่มี | BE ที่ 0.75R; BUY trail 1.5 ATR หลังถึง 2R |
+| Time stop | ไม่มี | ปิดหลัง 24 ชม. ถ้ายังไม่กำไร |
+| Max hold | 14 วัน | 14 วัน |
+| พักหลังแพ้ 480 นาที | ทั้งสองฝั่ง | เฉพาะ BUY |
+| ล็อต 0.02 เมื่อ (นอกนั้น 0.01) | ATR percentile ต่ำกว่า 0.5 | ATR percentile ต่ำกว่า 0.5 และห่าง H4 EMA200 อย่างน้อย 20 ATR |
+
+- Regime คิดจากวัน UTC ที่ปิดแล้ว: ER20 ≥ 0.20 ถือเป็นแนวโน้มตามฝั่ง EMA100 นอกนั้นเป็นกรอบ; ผันผวนสูงเมื่อ percentile 250 วันของ ATR14/close ≥ 0.33 ต้องมีแท่ง D1 ที่ปิดแล้วอย่างน้อย 380 แท่ง
+- Trend lock: ห้าม SELL ในขาขึ้น ห้าม BUY ในขาลง
+- Cost gate: `0.44 / (ATR × SL)` ต้องไม่เกิน 0.12
+- SL ขยับได้เฉพาะทางแคบลง
+- ตัวคุมความเสี่ยงในสัญญา: `risk_cap 0.1`, `daily_loss_limit 0.1`, `max_daily_losses 1`, `cooldown_minutes 30`
+
+ไม่มีไม้หลายวันไม่ใช่เหตุขัดข้องในตัวเอง: ฐานวิจัยมีช่วงว่างระหว่างไม้ค่ากลาง 5.80 วัน และสูงสุด 168.8 วัน
+
+**ข้อที่ยังไม่ยืนยัน:** `s5751.py` ใน release live มี sha256 `d3027523515029695212b845020a272a97936b085e831986fb8d457c4e629c65` แต่ [รายงาน daytrade 15 ธ.ค.](research/daytrade-5751-20261215/REPORT.md) อ้าง parity 404 ไม้กับไฟล์ที่ขึ้นต้น `e1ce5a39` ยังไม่ทราบว่าต่างกันตรงไหน จึงยังใช้ parity ของรายงานนั้นยืนยันไฟล์ live ไม่ได้
+
+> ข้อ 3.1–3.3 ด้านล่างเป็นกฎของ **ff17** (24 พ.ย. – 2 ธ.ค.) เก็บไว้เป็นประวัติและใช้เมื่อ rollback ส่วน F3 (แพ้วันละ 1 ไม้) ยังใช้ใน 5751
+
+### 3.1 จุดเข้า–ออก (ประวัติ: สูตร 26b8 ใน ff17)
 
 ค่ายืนยันจาก `config/c22-selected-demo.json` ของ release `ff17` และข้อความ `entry_thesis` ใน `scripts/c22_selected/strategy.py`
 
@@ -170,7 +206,7 @@ ssh -i /Users/nopparuj/ssh-keys/ssh-key-2026-06-16.key -o BatchMode=yes -o Ident
 - TP = 3R (`buy_target_rr: 3.0`)
 - BE ที่ 1R (`buy_protect_mode: break_even`)
 
-### 3.2 F2 — ระยะมหภาคขั้นต่ำ 10 ATR
+### 3.2 F2 — ระยะมหภาคขั้นต่ำ 10 ATR (ประวัติ: ff17)
 
 ไม้ใหม่ (ทั้ง BUY และ SELL) จะเข้าได้เมื่อ
 
@@ -191,13 +227,13 @@ ssh -i /Users/nopparuj/ssh-keys/ssh-key-2026-06-16.key -o BatchMode=yes -o Ident
 | เพดานความเสี่ยงต่อไม้ | `risk_cap: 0.1` (10%) `risk_mode: static` |
 | เดลีสต็อป | `daily_loss_limit: 0.1` (10%) |
 | คูลดาวน์หลังไม้แพ้ | `cooldown_bars: 2` บน M15 = 30 นาที |
-| เซสชันเข้า | `entry_session: all` |
-| ล็อต | `0.01` |
+| เซสชันเข้า | ff17 `entry_session: all`; 5751 ตามชั่วโมงในข้อ 3.0 |
+| ล็อต | ff17 `0.01`; 5751 `0.01`–`0.02` |
 | บัญชี | demo เท่านั้น |
 
 อย่าลดหรือยกเลิกเพดาน 10%, เดลีสต็อป และคูลดาวน์ โดยไม่ได้รับอนุมัติและทำผ่าน release + review
 
-### 3.5 นโยบายสวอป (ตั้งแต่ 88a0 และยังอยู่ใน ff17)
+### 3.5 นโยบายสวอป (ตั้งแต่ 88a0; ตัวเลขด้านล่างเป็นของ ff17 ณ 25 พ.ย.)
 
 ตั้งแต่ 24 พ.ย. 12:46 ICT (release `selected-88a0a196a71f16c7`, เจ้าของอนุมัติ) ถ้าสวอปที่โบรกเกอร์ไม่ตรงกับค่าใน policy จะ **บันทึก `SWAP_DRIFT_WARN` เท่านั้น ไม่บล็อกการเข้าออเดอร์** เพราะ Exness ปรับสวอปเกือบทุกวัน
 
@@ -210,6 +246,27 @@ Cost policy ที่ชี้ใช้อยู่ยังเป็นชุ�
 ## 4. Release และ review
 
 ### 4.1 ของที่ใช้อยู่ตอนนี้
+
+แถว release อ่านจาก VM แบบอ่านอย่างเดียว 23 ธ.ค. 2026 11:56 ICT ส่วนแถว review/policy เป็นค่าหลังต่ออายุ 12:02 ICT ตามรายงานของงานต่ออายุ (บันทึกใน `docs/tasks/renew-20261224/`)
+
+| รายการ | ค่า |
+|---|---|
+| Release | `selected-24f6df0a526759a5` (5751) |
+| `release_hash` (จากไฟล์ review) | `24f6df0a526759a520af5a5d10b424384160eaa0b731af91ba79b0763d03c986` |
+| `config_hash` | `b66abb11ad33e9267d298623c6fc5d84ce385730e91406223949ce62e3158d1f` |
+| สัญญา / candidate | `98d2a6ae846ae160` |
+| `research_key` | `57511fc5eecd32d5` |
+| Deploy | 2 ธ.ค. 2026 07:33 ICT แทน ff17 |
+| ความครบของ release | `sha256sum --check release.sha256` ผ่าน 89/89; sha256 ของ `release.sha256` เอง = `d83eec5365bdc87b836ddcf0bf036e94890ee1fbb0762af88344d9634b914baa` |
+| `s5751.py` | `d3027523515029695212b845020a272a97936b085e831986fb8d457c4e629c65` |
+| ตัวชี้ review / policy | `preparation/selected-review-renewal-v6-20261223T050109Z/` |
+| ต่ออายุ review/policy เมื่อ | 23 ธ.ค. 2026 12:02:30 ICT, `swap_long` ที่เก็บ `-2370.5` |
+| **หมดอายุ review/policy** | **2026-12-30T05:02:30.232910Z = 30 ธ.ค. 2026 12:02:30 ICT** |
+| สถานะ review | `VALID` หลังต่ออายุ (ก่อนหน้านั้น 11:56 ICT บอท `BLOCKED` `cost_policy_expired` เพราะรอบเดิมหมดอายุ 06:17:35 ICT) |
+
+สถานะ review เปลี่ยนได้ทุกครั้งที่ต่ออายุ ให้ดูแถวล่าสุดใน changelog และอ่าน VM ซ้ำก่อนอ้าง
+
+#### ประวัติ: ff17 (24 พ.ย. – 2 ธ.ค. 2026)
 
 | รายการ | ค่า |
 |---|---|
@@ -246,9 +303,26 @@ Cost policy ที่ชี้ใช้อยู่ยังเป็นชุ�
 | 18 พ.ย. 08:28 | `selected-6d7b9c468a0947e2` | Fix A: เขียนประจำถ้าเจอ `SQLITE_BUSY` ให้ข้ามรอบ (งานเขียนออเดอร์/position ยัง fail-closed) และ D2 อุ่นเพจแคชก่อนสำรอง | เป้า rollback ตอนนั้นคือ `selected-23ab6655adee8443` ถูกแทนที่แล้วใน 24 พ.ย. |
 | 24 พ.ย. 10:04 | (ต่ออายุ review ชุด v5o ไม่ใช่ release ใหม่) | ต่ออายุที่ `swap_long -894.4` หมดอายุ 1 ธ.ค. 10:04 ICT | kit ต้นฉบับ v5 ไม่ถูกแก้ ใช้สำเนา `staging-renew-v5o-20261124/` ตามคำสั่งเจ้าของ (G2-override) |
 | 24 พ.ย. 12:46 | `selected-88a0a196a71f16c7` | `SWAP_DRIFT_WARN` แทนการบล็อกเมื่อสวอปไม่ตรง | rollback: `bash ~/c22-demo/state/staging-swapwarn-20261124/rollback.sh 20261124T054615Z` (กลับ 6d7b) ถูกแทนที่ด้วย ff17 วันเดียวกัน |
-| 24 พ.ย. 20:01 | `selected-ff17a3a8c0890cb0` | F2+F3 สัญญา `7fe0` | **ใช้อยู่** |
+| 24 พ.ย. 20:01 | `selected-ff17a3a8c0890cb0` | F2+F3 สัญญา `7fe0` | ถูกแทนที่ด้วย 5751 |
+| 2 ธ.ค. 07:19 | (ต่ออายุ review บน ff17) | หมดอายุ 9 ธ.ค. 07:17:57 ICT | ทำก่อนติดตั้ง 5751 |
+| 2 ธ.ค. 07:33 | `selected-24f6df0a526759a5` | 5751 สัญญา `98d2`, lot 0.01–0.02 | **ใช้อยู่** |
+| 9 ธ.ค. 07:47 | (ต่ออายุ review บน 5751) | หมดอายุ 16 ธ.ค. 07:47:50 ICT | `preparation/selected-review-renewal-v6-20261209T004605Z/` |
+| 16 ธ.ค. 06:17 | (ต่ออายุ review บน 5751) | หมดอายุ 23 ธ.ค. 06:17:35 ICT | `preparation/selected-review-renewal-v6-20261215T231607Z/` ยืนยันจากตัวชี้บน VM 23 ธ.ค. |
+| 23 ธ.ค. 12:02 | (ต่ออายุ review บน 5751) | หมดอายุ 30 ธ.ค. 12:02:30 ICT | `preparation/selected-review-renewal-v6-20261223T050109Z/`, `swap_long -2370.5` |
 
-### 4.3 Rollback ของ F2 (กลับไป 88a0)
+### 4.3 Rollback
+
+#### 5751 กลับไป ff17 (เป้าปัจจุบัน)
+
+ต้องมีคำอนุมัติของเจ้าของเป็นลายลักษณ์อักษร และทำตอนบัญชีว่างเท่านั้น ถ้า 5751 มีไม้เปิดห้าม rollback เพราะ ff17 ไม่รู้แผนออกของ 5751
+
+```bash
+bash ~/c22-demo/state/staging-5751-20261129/rollback.sh 20261202T003110Z OWNER-ROLLBACK.txt
+```
+
+`OWNER-ROLLBACK.txt` คือไฟล์คำอนุมัติแบบคำต่อคำ **ยังไม่ยืนยัน** ว่าสคริปต์ยังทำงานครบหลังการต่ออายุบน 5751 (9 และ 16 ธ.ค.) เพราะไม่พบบันทึกว่าเคยรันจริง
+
+#### ประวัติ: F2 (ff17) กลับไป 88a0
 
 ต้องมีคำสั่งเจ้าของก่อน ทำตอนบัญชีว่างจะปลอดภัยที่สุด นอกช่วงห้ามในข้อ 5 สคริปต์จะไม่ปิดหรือแก้ position ถ้ายังมีไม้ 88a0 จะ reconcile ต่อหลังรีสตาร์ท (โค้ดจัดการไม้เหมือนเดิม F2 ไม่ได้แตะส่วนนี้)
 
@@ -258,7 +332,23 @@ bash ~/c22-demo/state/staging-f2-20261124/rollback.sh 20261124T130120Z
 
 `T` คือ timestamp จากไฟล์ `go-<T>.log` ของรอบ deploy นี้ = `20261124T130120Z` หลัง rollback กฎ 26b8 กลับมา (ไม่มีเกณฑ์ระยะ F2, แพ้ได้วันละ 2 ไม้) ตัวชี้ review จะกลับไป `preparation/selected-code-release-20261124T054615Z/execution-review.json` policy ยังเป็นชุด v5 ถ้ามีการต่ออายุบน F2 ไปแล้ว review ของ 88a0 อาจหมดอายุ ต้องต่ออายุด้วย kit `renew-v6` ของ 88a0 ที่ `staging-swapwarn-20261124/renew-v6/` แคชแท่งจะไม่ตรงอีกครั้ง แล้ว 88a0 จะโหลดประวัติ M1 ใหม่ (เป็นเรื่องปกติ)
 
-### 4.4 การต่ออายุ review ครั้งหน้า
+### 4.4 การต่ออายุ review
+
+review และ cost policy มีอายุ 168 ชั่วโมงและไม่ต่ออายุอัตโนมัติ เมื่อหมดอายุบอทจะไม่เปิดไม้ใหม่ ต้องได้รับอนุมัติจากเจ้าของทุกครั้ง
+
+1. ทำสำเนา kit รอบล่าสุด (ดู `docs/tasks/renew-20261224/`) เป็น `staging-5751-<yyyymmdd>/renew-v6-5751` ไม่แก้ต้นฉบับ
+2. ผูกค่ากับ policy ก่อนหน้าในสำเนา: `PREVIOUS_CUTOFF` (รอบถัดจาก 23 ธ.ค. คือ `2026-12-23T05:02:30.232910Z` คำนวณจากวันหมดอายุลบ 168 ชม. ให้เทียบกับ `cost-policy.json` ก่อนใช้), `PREVIOUS_SWAP_LONG` และค่า from ใน `mkdecision` (รอบถัดจาก 23 ธ.ค. คือ `-2370.5`), audited native ids จาก provenance รอบก่อน แล้วสร้าง `MANIFEST.sha256` ใหม่ ห้ามแตะ validator
+3. dry-run ให้ได้ `BUILT` และเตรียม `sources.json` ที่ตรวจไม่เกิน 24 ชั่วโมง
+4. รันตอนบัญชีว่าง 1–4 นาทีหลังแท่ง M15 ปิด และนอกช่วงห้าม:
+
+```bash
+cd ~/c22-demo/state/staging-5751-<yyyymmdd>
+bash renew-v6-5751/v6/go-renew-v6.sh renew 24f6df0a526759a5 $PWD/renew-v6-5751/expected-cohort.json $PWD/<ไฟล์คำอนุมัติของเจ้าของ>
+```
+
+รายละเอียดและการอ่านผล: [runbook รอบ 16 ธ.ค.](ops/renew-20261216/RUNBOOK.md)
+
+#### ประวัติ: วิธีต่ออายุบน ff17 (ห้ามใช้กับ 5751)
 
 ต้องทำให้เสร็จ **ก่อน 1 ธ.ค. 2026 10:04:13 ICT** ไม่ต่ออายุอัตโนมัติ
 
@@ -316,6 +406,7 @@ du -sh ~/c22-demo/state/c22-selected-execution.sqlite3 ~/c22-demo/backups/select
 - `quote_stale` ช่วงสุดสัปดาห์
 - `active_reconciliation` ตอนมี position เปิดอยู่
 - `SQLITE_BUSY` / `journal_busy` รอบสำรอง 04:50 ICT เป็นเรื่องปกติถ้าบริการไม่รีสตาร์ท (Fix A ให้ข้ามรอบเขียนประจำ)
+- `selected_execution_review_invalid` / `cost_policy_expired` คือ review หมดอายุ **ไม่ใช่เกณฑ์ปกติ** บอทไม่เปิดไม้ใหม่จนกว่าจะต่ออายุ (ข้อ 4.4)
 - `macro_distance_too_small` คือ F2 กันไม้ใหม่ (ใกล้ H4 EMA200 กว่า 10 ATR)
 - `max_daily_losses` คือ F3 กันหลังแพ้ครบ 1 ไม้ของวัน UTC
 - `duplicate_bar` คือรอแท่งถัดไป ไม่ใช่ข้อผิดพลาด
@@ -336,7 +427,7 @@ du -sh ~/c22-demo/state/c22-selected-execution.sqlite3 ~/c22-demo/backups/select
 - ห้ามใช้เป้าหมายเก่า `make bot-*` (นั่นคือ C22 รุ่นก่อน Selected26b8)
 - ยืนยันทุกการเปลี่ยนบน VM กับเจ้าของก่อน ยกเว้นงานอ่านอย่างเดียว และการคลิก AP#1 ด้วย xdotool ที่อนุมัติไว้แล้ว
 
-ชุดที่ใช้กับของปัจจุบัน: `~/c22-demo/state/staging-f2-20261124/` (`prepare-release.sh` สร้างต้นไม้โดยไม่แตะบริการ, `go-deploy.sh` สลับยูนิตและตัวชี้ ถ้าตรวจหลังสตาร์ทไม่ผ่านจะคืนยูนิต+review แล้วสตาร์ท 88a0 เอง)
+ชุดที่ใช้ติดตั้ง 5751: `~/c22-demo/state/staging-5751-20261129/` ชุดของ ff17 เดิม: `~/c22-demo/state/staging-f2-20261124/` (`prepare-release.sh` สร้างต้นไม้โดยไม่แตะบริการ, `go-deploy.sh` สลับยูนิตและตัวชี้ ถ้าตรวจหลังสตาร์ทไม่ผ่านจะคืนยูนิต+review แล้วสตาร์ท 88a0 เอง)
 
 การเปลี่ยนกลยุทธ์บน live ต้องได้อนุมัติ, มี release ใหม่, และมี review ห้ามแก้สัญญาในที่แล้วเดินต่อ
 
@@ -878,6 +969,7 @@ du -sh ~/c22-demo/state/c22-selected-execution.sqlite3 ~/c22-demo/backups/select
 | 20 ธ.ค. 2026 13:47 ICT | [Claude × Codex playbook](AGENT-PLAYBOOK.md) | เจ้าของเปลี่ยน workflow เป็นหนึ่ง branch ต่อ task บนโฟลเดอร์หลัก สลับกันใช้ ส่ง PR เข้า `develop` ให้ Claude รีวิวก่อน เจ้าของเป็นคนกด merge ส่วน `main` เป็น branch release ของ bot ที่เจ้าของ merge จาก develop เจ้าของเลือกคง repo เป็น public และให้ agent push branch ของตัวเองได้ งานที่ทำ: guard มี baton (ใครถือโฟลเดอร์), `start_task.sh`/`finish_task.sh`, pre-push ให้ push ได้เฉพาะ `<agent>/*` ไม่ force ไม่ลบ และสแกน secret ก่อนขึ้น repo สาธารณะ, workflow `Agent Guard` (pull_request_target ใช้ guard จาก base, ปฏิเสธ PR จาก fork), integrator ใช้ branch `integrator/<task>` ส่งผู้ตรวจ 3 มุมตรวจ พบข้อที่ยืนยันแล้ว 30 ข้อ แก้ในโค้ดแล้ว ส่วนที่ต้องตั้งค่าบน GitHub (branch protection, token แยกของ agent) บันทึกไว้เป็นข้อเสนอ tests guard 37 ผ่าน dry run กับ remote จำลองผ่าน ปิด worktree `codex/sync-verify` ฟอร์แมต `tests/test_r32_research.py` กับ `test_r33_research.py` ให้ผ่าน CI format (tests ผ่าน) unit tests ทั้ง repo ล้ม 45 ตัว ซึ่งล้มอยู่แล้วตั้งแต่ก่อน merge วันนี้ (ตรวจที่ 2661544) ไม่ได้ push สำเนา box ยังไม่ได้ซิงก์ |
 | 20 ธ.ค. 2026 14:06 ICT | [Claude × Codex playbook](AGENT-PLAYBOOK.md) | **แก้ hash และบันทึกการ push** การ push develop ครั้งแรกของเจ้าของถูก pre-push guard บล็อก เพราะไฟล์ test ของ guard ใน commit แรกมี fixture ปลอมหน้าตาเหมือน secret (รหัสผ่าน `hunter2x` และ webhook ปลอม ไม่ใช่ secret จริง) เจ้าของเลือกให้เขียน history ที่ยังไม่เคย push ใหม่ Claude จึงสร้าง commit ขึ้นใหม่ 4 ตัวด้วยไฟล์ test ที่สะอาด tree บนสุดตรงกับเดิมทุก byte hash เปลี่ยนดังนี้ `57c5558`→`f3fcb15`, `d49a9e3`→`7a40ed0`, `57a80c5`→`f204e7a`, `75c1a0b`→`9fc9d81` แถวก่อนหน้านี้ที่อ้าง hash เก่าให้อ่านตามตารางนี้ ของเดิมเก็บไว้ที่ `refs/backup/pre-rewrite-20261220/*` (เฉพาะในเครื่อง) จากนั้นเจ้าของ push `develop` ขึ้น GitHub เอง (`a241140..9fc9d81`) CI Checks บน develop เริ่มทำงานแล้ว แถวนี้ส่งผ่าน branch `integrator/ops-log-20261220` และ PR ตาม flow ใหม่ สำเนา box ยังไม่ได้ซิงก์ |
 | 20 ธ.ค. 2026 14:13 ICT | [Claude × Codex playbook](AGENT-PLAYBOOK.md) | **GitHub:** เจ้าของสั่ง "ตั้ง develop เป็น default" Claude จึงเปลี่ยน default branch ของ repo จาก `main` เป็น `develop` (`gh api PATCH default_branch`) workflow `Agent Guard` ที่ใช้ `pull_request_target` รันไม่ขึ้น (startup_failure) เพราะ GitHub จำกัด trigger นี้บน repo สาธารณะเป็นค่าเริ่มต้น จึงเปลี่ยนเป็น `pull_request` แต่ยังโหลด guard จาก base branch เหมือนเดิม ไม่ได้แก้ policy ความปลอดภัยของ Actions ผลบน PR #38 คือ Agent guard ผ่าน (clean) ส่วน CI Checks ยังรันอยู่ คาดว่าจะแดงจาก unit tests ที่ล้มอยู่เดิม 45 ตัว สำเนา box ยังไม่ได้ซิงก์ |
+| 23 ธ.ค. 2026 11:56 ICT | ปรับเอกสารเป็น 5751 และดึงซอร์ส release จาก VM | อ่าน VM แบบอ่านอย่างเดียวผ่าน Mac: release `selected-24f6df0a526759a5` ผ่าน checksum 89/89 ทั้งบน VM และสำเนาบน Mac (`logs/trade-journal/release-5751-20261223/`); review/policy หมดอายุ 23 ธ.ค. 06:17:35 ICT บอท `BLOCKED` `cost_policy_expired` ไม่มีไม้เปิด (การต่ออายุ 12:02 ICT มีแถวแยกของงานต่ออายุ); ยืนยันจากตัวชี้ว่ามีการต่ออายุ 16 ธ.ค. 06:17:35 ICT ซึ่งไม่เคยมีแถวบันทึก; `s5751.py` live `d3027523…` ไม่ตรงกับ `e1ce5a39…` ในรายงาน daytrade 15 ธ.ค. สาเหตุยังไม่ยืนยัน; แก้ข้อ 1–5 จาก ff17 เป็น 5751 โดยทวนสูตรกับซอร์ส; เจ้าของเลือกให้เปิด PR ทั้งเอกสารและโค้ดใน repo public จึงเก็บสำเนา release แบบไม่แก้ที่ [`deploy/vm-snapshot/2026-12-23/`](../deploy/vm-snapshot/2026-12-23/README.md); ไม่แก้ VM สำเนาบน box ยังไม่ได้ซิงก์ |
 
 ---
 
