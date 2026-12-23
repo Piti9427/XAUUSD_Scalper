@@ -214,6 +214,28 @@ class SelectedWatchdogTests(unittest.TestCase):
         self.assertTrue(health.call_args.args[0]["result"]["critical"])
         self.assertEqual(health.call_args.args[0]["result"]["status"], "RECOVERING")
 
+    def test_failed_observation_sends_no_ping_so_the_external_observer_alerts(self):
+        with (
+            patch.dict(
+                os.environ, {"DEMO_HEALTHCHECK_URL": "https://example.invalid/ping"}, clear=True
+            ),
+            patch("scripts.ops.c22_selected_watchdog.HealthDelivery") as health,
+            redirect_stdout(StringIO()),
+        ):
+            code = main(
+                [
+                    "--journal",
+                    str(self.journal),
+                    "--state",
+                    str(self.journal),
+                    "--expected-fingerprint",
+                    FINGERPRINT,
+                    "--notify",
+                ]
+            )
+        self.assertEqual(code, 1)
+        health.return_value.assert_not_called()
+
     def test_monitor_state_cannot_overwrite_financial_journal_or_change_bound_account(self):
         digest = hashlib.sha256(self.journal.read_bytes()).hexdigest()
         with self.assertRaisesRegex(ValueError, "must_not_be_financial_journal"):
