@@ -252,6 +252,39 @@ class CostDiagnosticsTests(unittest.TestCase):
                 self.assertEqual(detail["observed"], expected)
                 self.assertNotIn("secret-fixture", json.dumps(detail, allow_nan=False))
 
+    def test_boolean_swap_rate_is_refused_even_when_python_equality_matches_stored_rate(self):
+        for key in ("swap_long", "swap_short"):
+            for stored, alias in ((0.0, False), (1.0, True)):
+                with self.subTest(field=key, alias=alias):
+                    raw = v2_policy(fields=FIELDS | {key: stored})
+                    spec = NS(**(FIELDS | {key: alias}))
+                    self.assertEqual(costs.swap_observation(raw, spec)[key]["state"], "UNREADABLE")
+                    (result, status), detail = self.validate(raw, spec=spec)
+                    self.assertEqual((result, status), ({}, "invalid_or_stale"))
+                    self.assertEqual(detail["code"], "cost_spec_mismatch")
+                    self.assertEqual(detail["field"], key)
+                    self.assertIs(detail["observed"], alias)
+
+    def test_boolean_stored_swap_rate_is_refused_with_or_without_live_spec(self):
+        for key in ("swap_long", "swap_short"):
+            for alias in (False, True):
+                raw = v2_policy(fields=FIELDS | {key: alias})
+                for spec in (None, NS(**FIELDS)):
+                    with self.subTest(field=key, alias=alias, live=spec is not None):
+                        (result, status), detail = self.validate(raw, spec=spec)
+                        self.assertEqual((result, status), ({}, "invalid_or_stale"))
+                        self.assertEqual(detail["code"], "cost_spec_stored_value_invalid")
+
+    def test_numeric_zero_swap_rate_remains_readable(self):
+        for value in (0, 0.0, -0.0):
+            with self.subTest(value=value):
+                (result, status), detail = self.validate(
+                    spec=NS(**(FIELDS | {"swap_short": value}))
+                )
+                self.assertEqual(status, "attested_demo_assumptions")
+                self.assertTrue(result)
+                self.assertEqual(detail, {})
+
     def test_spec_getter_failure_preserves_original_exception_and_safe_origin(self):
         class GetterFailure(NS):
             @property
@@ -397,6 +430,35 @@ class CostDiagnosticsTests(unittest.TestCase):
                 self.assertTrue(failure["correlation_id"])
                 self.assertEqual(runner.journal.get("last_result")["failure"], failure)
                 self.assertEqual(sdk.symbol_info.call_count, 1)
+                sdk.order_check.assert_not_called()
+                sdk.order_send.assert_not_called()
+                self.assertIsNone(runner.journal.get("active"))
+            finally:
+                runner.close()
+
+    def test_boolean_swap_rate_blocks_entry_cycle_before_broker_check_or_send(self):
+        with TemporaryDirectory() as tmp:
+            sdk = SelectedBroker()
+            for key, value in FIELDS.items():
+                setattr(sdk.info, key, value)
+            sdk.info.swap_short = False
+            runner = SelectedDemoRunner(
+                mt5=sdk,
+                expected_login=123,
+                expected_server="Exness-Demo",
+                journal_path=Path(tmp) / "journal.sqlite3",
+                config=selected_config(),
+                cost_policy=v2_policy(sdk.now),
+                execute=True,
+            )
+            try:
+                runner._started = 100
+                with patch("scripts.demo_runtime.runner.time.monotonic", return_value=100):
+                    result = runner.cycle(now=sdk.now)
+                self.assertEqual(result["status"], "BLOCKED")
+                self.assertEqual(result["reason"], "cost_policy_invalid_or_stale")
+                self.assertEqual(result["failure"]["code"], "cost_spec_mismatch")
+                self.assertEqual(result["failure"]["details"]["field"], "swap_short")
                 sdk.order_check.assert_not_called()
                 sdk.order_send.assert_not_called()
                 self.assertIsNone(runner.journal.get("active"))

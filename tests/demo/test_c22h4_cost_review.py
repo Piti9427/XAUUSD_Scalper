@@ -113,6 +113,30 @@ class CostReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "168 hours"):
             self.run_review()
 
+    def test_boolean_swap_rate_cannot_pass_review_as_an_unchanged_spec(self):
+        fields = self.draft["evidence"]["spec"]["document"]["fields"]
+        for key in ("swap_long", "swap_short"):
+            for stored, alias in ((0.0, False), (1.0, True)):
+                with self.subTest(field=key, alias=alias):
+                    original = fields[key], self.broker["spec"][key]
+                    fields[key] = self.broker["spec"][key] = stored
+                    self.rehash()
+                    self.assertEqual(self.run_review()["status"], "REVIEWED_DEMO_ASSUMPTIONS")
+                    self.broker["spec"][key] = alias
+                    with self.assertRaisesRegex(ValueError, "spec changed"):
+                        self.run_review()
+                    fields[key], self.broker["spec"][key] = original
+
+    def test_boolean_swap_rate_in_draft_cannot_be_reviewed(self):
+        fields = self.draft["evidence"]["spec"]["document"]["fields"]
+        for key in ("swap_long", "swap_short"):
+            with self.subTest(field=key):
+                original, fields[key] = fields[key], False
+                self.rehash()
+                with self.assertRaisesRegex(ValueError, "unapproved v2 draft"):
+                    self.run_review()
+                fields[key] = original
+
     def test_attested_policy_and_corrupt_document_are_not_renewable(self):
         self.draft["reviewed_utc"] = self.now.isoformat()
         with self.assertRaisesRegex(ValueError, "renewal prohibited"):
